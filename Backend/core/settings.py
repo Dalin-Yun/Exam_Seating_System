@@ -125,6 +125,7 @@ if os.environ.get('DATABASE_URL'):
     # This is required for POST requests (Login, Form Submission)
     CSRF_TRUSTED_ORIGINS = [
         "https://creative-treacle-363fac.netlify.app",
+        "https://examseatingsystem-production.up.railway.app",
     ]
     
     FRONTEND_URL = 'https://creative-treacle-363fac.netlify.app'
