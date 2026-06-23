@@ -124,16 +124,16 @@ if os.environ.get('DATABASE_URL'):
     
     # Must match the Netlify URL EXACTLY. No trailing slash!
     CORS_ALLOWED_ORIGINS = [
-        "https://creative-treacle-363fac.netlify.app",
+        "https://examseatingsystem.netlify.app",
     ]
     
     # This is required for POST requests (Login, Form Submission)
     CSRF_TRUSTED_ORIGINS = [
-        "https://creative-treacle-363fac.netlify.app",
+        "https://examseatingsystem.netlify.app",
         "https://examseatingsystem-production.up.railway.app",
     ]
     
-    FRONTEND_URL = 'https://creative-treacle-363fac.netlify.app'
+    FRONTEND_URL = "https://examseatingsystem.netlify.app",
 
     # ADD THESE 4 LINES FOR CROSS-DOMAIN LOGIN:
     SESSION_COOKIE_SAMESITE = 'None'

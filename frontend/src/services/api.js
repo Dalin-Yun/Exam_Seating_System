@@ -3,6 +3,7 @@ import axios from 'axios'
 // Dynamically grabs the URL from your .env.development or .env.production files
 // It falls back to localhost:8000 just in case the variable is missing
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+console.log("Connecting to API at:", BASE_URL);
 
 const api = axios.create({
   baseURL: BASE_URL,
