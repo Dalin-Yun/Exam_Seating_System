@@ -30,7 +30,7 @@ const handlePasswordChangeSubmit = async () => {
   isSubmitting.value = true
   try {
     await refreshCsrfToken()
-    await api.post('/password-reset/confirm/', asForm({
+    await api.post('/api/reset-password/confirm/', asForm({
       uid: route.params.uid,
       token: route.params.token,
       new_password: newPassword.value,
