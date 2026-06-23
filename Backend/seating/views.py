@@ -12,6 +12,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.middleware.csrf import get_token
+from .serializers import RegisterSerializer
 from .models import (
     LoginHistory, ExamHall, Student, SeatingArrangement, SeatingPlan,
     Profile, ActivityLog, SystemConfiguration
@@ -138,29 +139,36 @@ def portal_login(request):
         return JsonResponse({'status': 'error', 'message': 'Invalid credentials.'}, status=400)
     return JsonResponse({'status': 'error', 'message': 'Method not allowed.'}, status=405)
 
-
 def portal_register(request):
     if request.method == 'POST':
         config = SystemConfiguration.load()
         if not config.allow_self_registration:
             return JsonResponse({'status': 'error', 'message': 'Self-registration is currently disabled. Contact your Super Admin.'}, status=403)
 
-        user_id = request.POST.get('username', '').strip()
-        email = request.POST.get('email', '').strip()
-        raw_pass = request.POST.get('password', '')
+        # 1. Pass the data to your DRF Serializer to run the strict @domain.com check
+        serializer = RegisterSerializer(data=request.POST)
 
-        if not user_id or not raw_pass:
-            return JsonResponse({'status': 'error', 'message': 'Username and password are required.'}, status=400)
+        if not serializer.is_valid():
+            # If the email is bad (e.g. "lin@gmail"), extract the custom error and send it to Vue
+            error_msg = "Invalid registration data."
+            if 'email' in serializer.errors:
+                error_msg = serializer.errors['email'][0]
+            elif 'username' in serializer.errors:
+                error_msg = serializer.errors['username'][0]
+            return JsonResponse({'status': 'error', 'message': error_msg}, status=400)
 
-        if User.objects.filter(username=user_id).exists():
-            return JsonResponse({'status': 'error', 'message': 'Account ID already registered.'}, status=400)
+        # 2. If the email passes the strict check, securely create the user
+        user_id = serializer.validated_data['username']
+        email = serializer.validated_data['email']
+        raw_pass = serializer.validated_data['password']
 
         user = User.objects.create_user(username=user_id, email=email, password=raw_pass)
-        # New self-registered accounts default to 'teacher' via the post_save signal.
+        
+        # Log the activity just like before
         log_activity(user, 'REGISTER', 'Self-registered new account')
         return JsonResponse({'status': 'success', 'message': 'Registration completed.'})
+        
     return JsonResponse({'status': 'error', 'message': 'Method not allowed.'}, status=405)
-
 
 def portal_logout(request):
     if request.user.is_authenticated:
