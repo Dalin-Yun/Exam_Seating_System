@@ -1,9 +1,17 @@
 from pathlib import Path
+import os
+import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = 'django-insecure-your-secret-key-here'
-DEBUG = True
-ALLOWED_HOSTS = []
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-your-secret-key-here')
+
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+
+# Allow Railway to host your site
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -47,10 +55,17 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'core.wsgi.application'
 
-DATABASES = {
+if os.environ.get('DATABASE_URL'):
+    # THIS RUNS ON RAILWAY: It automatically uses the live cloud MySQL database
+    DATABASES = {
+        'default': dj_database_url.config(conn_max_age=600)
+    }
+
+else:
+    DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'ExamSeatingSystemDB',
+        'NAME': 'ExamSeatingSystem',
         'USER': 'root',
         'PASSWORD': 'admin123',
         'HOST': 'localhost',
@@ -79,10 +94,26 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # need to explicitly trust it, and cookies need to be allowed cross-origin.
 # Update these if your frontend runs on a different host/port.
 # ---------------------------------------------------------------------------
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-]
+
+# CORS Configuration
+# In production, ONLY allow your Netlify URL. Locally, allow everything for easy testing.
+if os.environ.get('DATABASE_URL'):
+    # WE ARE ON RAILWAY (Production)
+    CORS_ALLOW_ALL_ORIGINS = False
+    
+    # You will get this exact URL from Netlify after you deploy the frontend!
+    # Do NOT include a trailing slash (/) at the end of the URL.
+    CORS_ALLOWED_ORIGINS = [
+        "https://examseatingsystem-production.up.railway.app", 
+    ]
+else:
+    # WE ARE LOCAL
+    CORS_ALLOWED_ORIGINS = [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+    ]
+
+
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = [
