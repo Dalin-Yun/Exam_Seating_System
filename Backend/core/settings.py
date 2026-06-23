@@ -111,6 +111,12 @@ if os.environ.get('DATABASE_URL'):
     ]
     
     FRONTEND_URL = 'https://creative-treacle-363fac.netlify.app'
+
+    # ADD THESE 4 LINES FOR CROSS-DOMAIN LOGIN:
+    SESSION_COOKIE_SAMESITE = 'None'
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SAMESITE = 'None'
+    CSRF_COOKIE_SECURE = True
 else:
     # LOCAL DEVELOPMENT
     CORS_ALLOWED_ORIGINS = [
