@@ -1,159 +1,173 @@
 <script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { useAuthStore } from '../stores/auth'
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+// Make sure your imports match exactly what you use in your project!
+import api, { refreshCsrfToken } from '../services/api';
 
-const router = useRouter()
-const authStore = useAuthStore()
+const router = useRouter();
 
-// --- Form Input Reactive States ---
-const username = ref('')
-const email = ref('')
-const password = ref('')
-const confirmPassword = ref('')
+const username = ref('');
+const email = ref('');
+const password = ref('');
+const confirmPassword = ref('');
+const errorMessage = ref('');
+const isSubmitting = ref(false);
 
-const errorMessage = ref('')
-const successMessage = ref('')
-const isSubmitting = ref(false)
+const handleSignup = async () => {
+  // Clear previous errors
+  errorMessage.value = '';
 
-// --- Form Submission Logic ---
-const handleSignUpSubmit = async () => {
-  errorMessage.value = ''
-  successMessage.value = ''
-
+  // --- LOGIC 1: Frontend Pre-Validation ---
   if (password.value !== confirmPassword.value) {
-    errorMessage.value = 'Passwords do not match!'
-    return
+    errorMessage.value = "Passwords do not match!";
+    return; // Stop right here, don't ask the server
   }
+
   if (password.value.length < 8) {
-    errorMessage.value = 'Password must be at least 8 characters.'
-    return
+    errorMessage.value = "Password must be at least 8 characters.";
+    return;
   }
 
-  isSubmitting.value = true
-  const result = await authStore.register({
-    username: username.value,
-    email: email.value,
-    password: password.value,
-  })
-  isSubmitting.value = false
-
-  if (result.success) {
-    // New accounts always start as 'Teacher' - a Super Admin can change
-    // this later under Manage Account. There's no role picker here
-    // because self-registration can't grant Officer/Super Admin access.
-    successMessage.value = 'Account created! Redirecting to login...'
-    setTimeout(() => router.push('/login'), 1200)
-  } else {
-    errorMessage.value = result.message
+  // --- LOGIC 1.5: Frontend Email Check ---
+  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  if (!emailRegex.test(email.value)) {
+    errorMessage.value = "Please enter a complete email address (e.g., name@gmail.com).";
+    return; // Block it instantly!
   }
-}
 
-// --- Navigation Link Methods ---
-const goToLogin = () => {
-  router.push('/login') // Links directly back to login layout page
-}
+  // Lock the button
+  isSubmitting.value = true;
+
+  try {
+    await refreshCsrfToken();
+
+    // Send data to your Django backend
+    await api.post('/portal/register/', {
+      username: username.value,
+      email: email.value,
+      password: password.value
+    });
+
+    // --- LOGIC 2: Success Routing ---
+    router.push({ path: '/login', query: { success: 'true' } });
+
+  } catch (error) {
+    // --- LOGIC 3: Deep Error Extraction ---
+    console.error("Signup Error:", error);
+
+    if (error.response && error.response.data) {
+      const data = error.response.data;
+
+      if (data.message) {
+        errorMessage.value = data.message;
+      } else if (data.email) {
+        errorMessage.value = data.email[0];
+      } else if (data.username) {
+        errorMessage.value = data.username[0];
+      } else {
+        errorMessage.value = "Registration failed. Please check your details.";
+      }
+    } else {
+      errorMessage.value = "Network error. Cannot connect to server.";
+    }
+
+  } finally {
+    // --- LOGIC 4: The Safety Net ---
+    isSubmitting.value = false;
+  }
+};
 </script>
 
 <template>
-  <div
-    class="min-h-screen bg-gradient-to-br from-slate-100 to-slate-300 flex items-center justify-center overflow-hidden"
-  >
-    <div
-      class="absolute w-[500px] h-[500px] bg-orange-300 opacity-20 rounded-full blur-3xl top-[-100px] left-[-100px]"
-    ></div>
-    <div
-      class="absolute w-[400px] h-[400px] bg-cyan-300 opacity-20 rounded-full blur-3xl bottom-[-100px] right-[-100px]"
-    ></div>
+  <div class="min-h-screen bg-gradient-to-br from-slate-100 to-slate-300 flex items-center justify-center overflow-hidden">
+    <!-- Background blur effects -->
+    <div class="absolute w-[500px] h-[500px] bg-orange-300 opacity-20 rounded-full blur-3xl top-[-100px] left-[-100px]"></div>
+    <div class="absolute w-[400px] h-[400px] bg-cyan-300 opacity-20 rounded-full blur-3xl bottom-[-100px] right-[-100px]"></div>
 
-    <div
-      class="relative bg-white/80 backdrop-blur-xl shadow-2xl rounded-3xl px-16 py-12 w-[520px] border border-white/40 animate-fade-in"
-    >
-      <h2 class="text-4xl font-black text-slate-800 text-center tracking-tight mb-10">
+    <div class="relative bg-white/80 backdrop-blur-xl shadow-2xl rounded-3xl px-16 py-14 w-[520px] text-center border border-white/40">
+
+      <h2 class="text-4xl font-black text-slate-800 tracking-tight mb-8">
         Sign up
       </h2>
 
-      <form @submit.prevent="handleSignUpSubmit" class="space-y-5 max-w-sm mx-auto text-left">
+      <form @submit.prevent="handleSignup" class="space-y-6 max-w-sm mx-auto text-left">
 
-        <p v-if="errorMessage" class="text-red-500 text-sm font-medium text-center">
-          {{ errorMessage }}
-        </p>
-        <p v-if="successMessage" class="text-emerald-500 text-sm font-medium text-center">
-          {{ successMessage }}
-        </p>
+        <!-- ========================================== -->
+        <!-- THE ERROR MESSAGE IS RIGHT HERE AT THE TOP -->
+        <!-- ========================================== -->
+        <div v-if="errorMessage" class="mb-2 p-3 bg-red-50 border border-red-200 rounded-lg animate-fade-in">
+          <p class="text-red-600 text-sm font-semibold text-center">
+            {{ errorMessage }}
+          </p>
+        </div>
+        <!-- ========================================== -->
 
+        <!-- Username Field -->
         <div>
-          <label class="block text-slate-600 font-semibold text-sm mb-1 pl-1">Username</label>
+          <label class="block text-slate-600 font-semibold text-sm mb-1.5 pl-1">Username</label>
           <div class="relative flex items-center">
             <input
               v-model="username"
               type="text"
               required
-              class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2 pr-10 text-slate-800 placeholder-slate-300 outline-none transition-colors duration-200"
+              class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2 pr-10 text-slate-800 outline-none transition-colors duration-200"
             />
-            <svg class="w-5 h-5 text-slate-400 absolute right-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-            </svg>
           </div>
         </div>
 
+        <!-- Email Field -->
         <div>
-          <label class="block text-slate-600 font-semibold text-sm mb-1 pl-1">Email</label>
+          <label class="block text-slate-600 font-semibold text-sm mb-1.5 pl-1">Email</label>
           <div class="relative flex items-center">
             <input
               v-model="email"
               type="email"
               required
-              class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2 pr-10 text-slate-800 placeholder-slate-300 outline-none transition-colors duration-200"
+              class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2 pr-10 text-slate-800 outline-none transition-colors duration-200"
             />
-            <svg class="w-5 h-5 text-slate-400 absolute right-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25H4.5A2.25 2.25 0 0 1 2.25 17.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5H4.5a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-            </svg>
           </div>
         </div>
 
+        <!-- Password Field -->
         <div>
-          <label class="block text-slate-600 font-semibold text-sm mb-1 pl-1">Password</label>
+          <label class="block text-slate-600 font-semibold text-sm mb-1.5 pl-1">Password</label>
           <div class="relative flex items-center">
             <input
               v-model="password"
               type="password"
               required
-              class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2 pr-10 text-slate-800 placeholder-slate-300 outline-none transition-colors duration-200"
+              class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2 pr-10 text-slate-800 outline-none transition-colors duration-200"
             />
-            <svg class="w-5 h-5 text-slate-400 absolute right-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-            </svg>
           </div>
         </div>
 
+        <!-- Confirm Password Field -->
         <div>
-          <label class="block text-slate-600 font-semibold text-sm mb-1 pl-1">Confirm your password</label>
+          <label class="block text-slate-600 font-semibold text-sm mb-1.5 pl-1">Confirm your password</label>
           <div class="relative flex items-center">
             <input
               v-model="confirmPassword"
               type="password"
               required
-              class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2 pr-10 text-slate-800 placeholder-slate-300 outline-none transition-colors duration-200"
+              class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2 pr-10 text-slate-800 outline-none transition-colors duration-200"
             />
-            <svg class="w-5 h-5 text-slate-400 absolute right-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-            </svg>
           </div>
         </div>
 
+        <!-- Submit Button -->
         <div class="pt-4 text-center">
           <button
             type="submit"
             :disabled="isSubmitting"
-            class="w-full bg-gradient-to-r from-orange-400 to-cyan-400 hover:scale-105 active:scale-95 transition-all duration-300 text-white font-semibold py-3.5 rounded-full shadow-lg disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100"
+            class="w-full bg-gradient-to-r from-orange-400 to-cyan-400 hover:scale-105 active:scale-95 transition-all duration-300 text-white font-semibold py-3.5 rounded-full shadow-lg disabled:opacity-60"
           >
             {{ isSubmitting ? 'Creating account...' : 'Sign up' }}
           </button>
         </div>
 
-        <div class="flex justify-center items-center text-xs font-semibold pt-3 text-slate-600">
-          <button @click="goToLogin" type="button" class="underline hover:text-orange-400 transition-colors">
+        <!-- Login Link -->
+        <div class="text-center mt-4">
+          <button @click="router.push('/login')" type="button" class="text-xs text-slate-500 font-semibold hover:text-cyan-500 underline transition-colors">
             Already Have an account?
           </button>
         </div>
@@ -165,10 +179,10 @@ const goToLogin = () => {
 
 <style scoped>
 .animate-fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
+  animation: fadeIn 0.3s ease-out forwards;
 }
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(-5px); }
   to { opacity: 1; transform: translateY(0); }
 }
 </style>
