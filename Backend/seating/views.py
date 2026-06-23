@@ -13,6 +13,9 @@ from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.middleware.csrf import get_token
 from .serializers import RegisterSerializer
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 from .models import (
     LoginHistory, ExamHall, Student, SeatingArrangement, SeatingPlan,
     Profile, ActivityLog, SystemConfiguration
@@ -31,60 +34,59 @@ def get_csrf_token(request):
     return JsonResponse({'csrfToken': get_token(request)})
 
 
+@api_view(['POST'])
+@permission_classes([AllowAny])
 def request_password_reset(request):
     """
-    Step 1 of password reset: takes an email, and if it matches an
-    account, emails a tokenized reset link (console-logged in dev via
-    EMAIL_BACKEND - swap to a real SMTP backend for production, no other
-    code changes needed). Always returns success regardless of whether
-    the email matched, to avoid leaking which emails are registered.
+    Step 1: Upgraded to DRF to handle JSON from Vue.
     """
-    if request.method != 'POST':
-        return JsonResponse({'status': 'error', 'message': 'Method not allowed.'}, status=405)
-
     from django.contrib.auth.tokens import default_token_generator
     from django.utils.http import urlsafe_base64_encode
     from django.utils.encoding import force_bytes
     from django.core.mail import send_mail
     from django.conf import settings
 
-    email = request.POST.get('email', '').strip()
+    # UPGRADE: request.data handles JSON perfectly
+    email = request.data.get('email', '').strip()
     if not email:
-        return JsonResponse({'status': 'error', 'message': 'Email is required.'}, status=400)
+        return Response({'status': 'error', 'message': 'Email is required.'}, status=400)
 
     user = User.objects.filter(email__iexact=email).first()
     if user:
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
         reset_link = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}"
+        
         send_mail(
             subject='Reset your Exam Hall Seating System password',
             message=f'Click this link to reset your password:\n\n{reset_link}\n\n'
                     f'If you did not request this, you can safely ignore this email.',
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[email],
-            fail_silently=True,
+            fail_silently=False,  # Set to False so Railway tells us if Gmail blocks it
         )
         log_activity(user, 'PASSWORD_RESET_REQUESTED', '')
 
-    return JsonResponse({'status': 'success', 'message': 'If that email is registered, a reset link has been sent.'})
+    return Response({'status': 'success', 'message': 'If that email is registered, a reset link has been sent.'})
 
 
+@api_view(['POST'])
+@permission_classes([AllowAny])
 def confirm_password_reset(request):
-    """Step 2: verifies the token from the emailed link, then sets the new password."""
-    if request.method != 'POST':
-        return JsonResponse({'status': 'error', 'message': 'Method not allowed.'}, status=405)
-
+    """
+    Step 2: Upgraded to DRF to handle the new password JSON from Vue.
+    """
     from django.contrib.auth.tokens import default_token_generator
     from django.utils.http import urlsafe_base64_decode
     from django.utils.encoding import force_str
 
-    uidb64 = request.POST.get('uid', '')
-    token = request.POST.get('token', '')
-    new_password = request.POST.get('new_password', '')
+    # UPGRADE: request.data reads the JSON payload from Vue
+    uidb64 = request.data.get('uid', '')
+    token = request.data.get('token', '')
+    new_password = request.data.get('new_password', '')
 
     if len(new_password) < 8:
-        return JsonResponse({'status': 'error', 'message': 'Password must be at least 8 characters.'}, status=400)
+        return Response({'status': 'error', 'message': 'Password must be at least 8 characters.'}, status=400)
 
     try:
         uid = force_str(urlsafe_base64_decode(uidb64))
@@ -93,12 +95,13 @@ def confirm_password_reset(request):
         user = None
 
     if user is None or not default_token_generator.check_token(user, token):
-        return JsonResponse({'status': 'error', 'message': 'This password reset link is invalid or has expired.'}, status=400)
+        return Response({'status': 'error', 'message': 'This password reset link is invalid or has expired.'}, status=400)
 
     user.set_password(new_password)
     user.save()
     log_activity(user, 'PASSWORD_RESET_COMPLETED', '')
-    return JsonResponse({'status': 'success', 'message': 'Password updated. You can now log in.'})
+    
+    return Response({'status': 'success', 'message': 'Password updated. You can now log in.'})
 
 # ---------------------------------------------------------------------------
 # Auth

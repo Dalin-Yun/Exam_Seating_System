@@ -1,4 +1,5 @@
 <script setup>
+import axios from 'axios';
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { asForm, refreshCsrfToken, apiErrorMessage } from '../services/api'
@@ -20,7 +21,11 @@ const handleEmailSubmit = async () => {
   isSubmitting.value = true
   try {
     await refreshCsrfToken()
-    await api.post('/password-reset/request/', asForm({ email: email.value }))
+
+    // --- THIS IS THE UPGRADED LINE ---
+    await api.post('/api/reset-password/', { email: email.value })
+    // ---------------------------------
+
     // NOTE: the backend always reports success here, even if the email
     // isn't registered - this is intentional (prevents leaking which
     // emails have accounts), so we can't tell the user whether it

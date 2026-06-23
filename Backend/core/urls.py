@@ -58,6 +58,6 @@ urlpatterns = [
     # Report (Officer + Super Admin)
     path('report/', views.generate_report, name='generate_report'),
 
-    path('password-reset/request/', views.request_password_reset, name='request_password_reset'),
-    path('password-reset/confirm/', views.confirm_password_reset, name='confirm_password_reset'),
+    path('api/reset-password/', views.request_password_reset, name='request_reset'),
+    path('api/reset-password/confirm/', views.confirm_password_reset, name='confirm_reset'),
 ]
