@@ -96,34 +96,34 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ---------------------------------------------------------------------------
 
 # CORS Configuration
-# In production, ONLY allow your Netlify URL. Locally, allow everything for easy testing.
 if os.environ.get('DATABASE_URL'):
-    # WE ARE ON RAILWAY (Production)
+    # PRODUCTION (Railway)
     CORS_ALLOW_ALL_ORIGINS = False
     
-    # You will get this exact URL from Netlify after you deploy the frontend!
-    # Do NOT include a trailing slash (/) at the end of the URL.
+    # Must match the Netlify URL EXACTLY. No trailing slash!
     CORS_ALLOWED_ORIGINS = [
-        "https://examseatingsystem-production.up.railway.app", 
+        "https://creative-treacle-363fac.netlify.app",
     ]
+    
+    # This is required for POST requests (Login, Form Submission)
+    CSRF_TRUSTED_ORIGINS = [
+        "https://creative-treacle-363fac.netlify.app",
+    ]
+    
+    FRONTEND_URL = 'https://creative-treacle-363fac.netlify.app'
 else:
-    # WE ARE LOCAL
+    # LOCAL DEVELOPMENT
     CORS_ALLOWED_ORIGINS = [
         'http://localhost:5173',
         'http://127.0.0.1:5173',
     ]
-
+    CSRF_TRUSTED_ORIGINS = [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+    ]
+    FRONTEND_URL = 'http://localhost:5173'
 
 CORS_ALLOW_CREDENTIALS = True
-
-CSRF_TRUSTED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-]
-
-# Used to build links inside password-reset emails (points at the Vue app,
-# not the Django backend, since the user clicks this in their browser).
-FRONTEND_URL = 'http://localhost:5173'
 
 # DEV ONLY: prints emails to the runserver console instead of actually
 # sending them, so password reset works out of the box with no setup.
