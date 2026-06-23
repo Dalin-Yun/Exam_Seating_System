@@ -15,21 +15,12 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 if os.environ.get('DATABASE_URL'):
     # WE ARE IN PRODUCTION (Railway)
     ALLOWED_HOSTS = [
-        'examseatingsystem-production.up.railway.app',
-    ]
-else:
-    # WE ARE LOCAL
-    ALLOWED_HOSTS = ['localhost', '127.0.0.1']# settings.py
-
-if os.environ.get('DATABASE_URL'):
-    # WE ARE IN PRODUCTION (Railway)
-    ALLOWED_HOSTS = [
-        'examseatingsystem-production.up.railway.app',
+        '*'
     ]
 else:
     # WE ARE LOCAL
     ALLOWED_HOSTS = ['localhost', '127.0.0.1']
-
+    
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
