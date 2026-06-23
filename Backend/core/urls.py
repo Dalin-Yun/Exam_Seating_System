@@ -20,6 +20,8 @@ urlpatterns = [
     # Django's own admin (separate from the app's in-house Super Admin role)
     path('admin/', admin.site.urls),
 
+    path('portal/', include('portal.urls')),
+
     # Student Management
     path('students/', views.list_students, name='list_students'),
     path('students/add/', views.add_or_import_students, name='import_students'),
