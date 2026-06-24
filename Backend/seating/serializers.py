@@ -9,7 +9,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     # ADD THIS EXACT FUNCTION TO YOUR SERIALIZER:
     def validate_email(self, value):
-        # This regex forces the email to have a format like name@domain.com
-        if not re.match(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$", value):
-            raise serializers.ValidationError("Please enter a valid email address (e.g., name@gmail.com)")
+        # This regex forces the email to end specifically with @gmail.com
+        if not re.match(r"^[a-zA-Z0-9_.+-]+@gmail\.com$", value):
+            raise serializers.ValidationError("Only @gmail.com email addresses are allowed.")
         return value

@@ -124,7 +124,7 @@ if os.environ.get('DATABASE_URL'):
         "https://examseatingsystem-production.up.railway.app",
     ]
     
-    FRONTEND_URL = "https://examseatingsystem.netlify.app",
+    FRONTEND_URL = "[https://examseatingsystem.netlify.app](https://examseatingsystem.netlify.app)"
 
     # ADD THESE 4 LINES FOR CROSS-DOMAIN LOGIN:
     SESSION_COOKIE_SAMESITE = 'None'
@@ -145,12 +145,11 @@ else:
 
 CORS_ALLOW_CREDENTIALS = True
 
-# DEV ONLY: prints emails to the runserver console instead of actually
-# sending them, so password reset works out of the box with no setup.
-# For production, swap this to a real backend, e.g.:
-#   EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-#   EMAIL_HOST = 'smtp.yourprovider.com'
-#   EMAIL_HOST_USER = '...'
-#   EMAIL_HOST_PASSWORD = '...'
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = 'noreply@examhallsystem.local'
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+# Django will fetch these securely from Railway!
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER') 
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
