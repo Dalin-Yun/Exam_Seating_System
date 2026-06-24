@@ -8,7 +8,7 @@ urlpatterns = [
 
     # Auth
     path('', views.portal_login, name='portal_login'),
-    path('register/', views.register_user, name='register'),
+    path('register/', views.portal_register, name='register'),
     path('logout/', views.portal_logout, name='portal_logout'),
     path('me/', views.current_user_info, name='current_user_info'),
 
@@ -19,8 +19,6 @@ urlpatterns = [
 
     # Django's own admin (separate from the app's in-house Super Admin role)
     path('admin/', admin.site.urls),
-    path('portal/', include('portal.urls')),
-
     # Student Management
     path('students/', views.list_students, name='list_students'),
     path('students/add/', views.add_or_import_students, name='import_students'),
