@@ -115,18 +115,18 @@ if os.environ.get('DATABASE_URL'):
     # PRODUCTION (Railway)
     CORS_ALLOW_ALL_ORIGINS = False
     
-    # Must match the Netlify URL EXACTLY. No trailing slash!
+    # Must match the Vercel URL EXACTLY. No trailing slash!
     CORS_ALLOWED_ORIGINS = [
-        "https://examseatingsystem.netlify.app",
+        "https://exam-seating-system-esso.vercel.app",
     ]
     
     # This is required for POST requests (Login, Form Submission)
     CSRF_TRUSTED_ORIGINS = [
-        "https://examseatingsystem.netlify.app",
+        "https://exam-seating-system-esso.vercel.app",
         "https://examseatingsystem-production.up.railway.app",
     ]
     
-    FRONTEND_URL = "[https://examseatingsystem.netlify.app](https://examseatingsystem.netlify.app)"
+    FRONTEND_URL = "[https://exam-seating-system-esso.vercel.app](https://exam-seating-system-esso.vercel.app)"
 
     # ADD THESE 4 LINES FOR CROSS-DOMAIN LOGIN:
     SESSION_COOKIE_SAMESITE = 'None'
