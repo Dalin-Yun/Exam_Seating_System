@@ -28,10 +28,13 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(usernameInput, password) {
-    await refreshCsrfToken()
     try {
+      // Moved inside the try block so errors are caught!
+      await refreshCsrfToken()
+
       const res = await api.post('/', asForm({ username: usernameInput, password }))
       await refreshCsrfToken() // token rotates after a successful login
+
       setSession({ username: res.data.username, role: res.data.role })
       return { success: true, role: res.data.role }
     } catch (err) {
@@ -40,8 +43,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function register({ username: usernameInput, email, password }) {
-    await refreshCsrfToken()
     try {
+      // Moved inside the try block so errors are caught!
+      await refreshCsrfToken()
+
       const res = await api.post('/register/', asForm({ username: usernameInput, email, password }))
       return { success: true, message: res.data.message }
     } catch (err) {
@@ -53,8 +58,15 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       await refreshCsrfToken()
       await api.post('/logout/')
+    } catch (err) {
+      console.error("Logout error:", err)
     } finally {
-      await refreshCsrfToken() // token rotates again after logout
+      // Even if logout fails, we clear the local session
+      try {
+        await refreshCsrfToken() // token rotates again after logout
+      } catch (e) {
+        console.error("Failed to refresh token after logout")
+      }
       clearSession()
     }
   }
