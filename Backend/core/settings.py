@@ -116,18 +116,22 @@ if os.environ.get('DATABASE_URL'):
     
     # Must match the Vercel URL EXACTLY. No trailing slash!
     CORS_ALLOWED_ORIGINS = [
+        "https://exam-seating-system-ivory.vercel.app",
+        "https://exam-seating-system-esso.vercel.app",
         "https://exam-seating-system-git-main-esso.vercel.app",
         "https://exam-seating-system-9prw8ykgz-esso.vercel.app",
     ]
     
     # This is required for POST requests (Login, Form Submission)
     CSRF_TRUSTED_ORIGINS = [
+        "https://exam-seating-system-ivory.vercel.app",
+        "https://exam-seating-system-esso.vercel.app",
         "https://exam-seating-system-git-main-esso.vercel.app",
         "https://exam-seating-system-9prw8ykgz-esso.vercel.app",
         "https://examseatingsystem-production.up.railway.app",
     ]
     
-    FRONTEND_URL = "exam-seating-system-git-main-esso.vercel.app"
+    FRONTEND_URL = "https://exam-seating-system-ivory.vercel.app"
 
     # ADD THESE 4 LINES FOR CROSS-DOMAIN LOGIN:
     SESSION_COOKIE_SAMESITE = 'None'
