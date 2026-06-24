@@ -1,6 +1,7 @@
 import csv
 import io
 import random
+import json
 from datetime import timedelta
 from django.shortcuts import render, redirect
 from django.http import JsonResponse, HttpResponse
@@ -148,26 +149,33 @@ def portal_register(request):
         if not config.allow_self_registration:
             return JsonResponse({'status': 'error', 'message': 'Self-registration is currently disabled. Contact your Super Admin.'}, status=403)
 
-        # 1. Pass the data to your DRF Serializer to run the strict @domain.com check
-        serializer = RegisterSerializer(data=request.POST)
+        # 1. Unpack the JSON data sent from Vue
+        try:
+            data = json.loads(request.body)
+        except json.JSONDecodeError:
+            data = request.POST # Fallback just in case
+
+        # 2. Pass the data to your DRF Serializer
+        serializer = RegisterSerializer(data=data)
 
         if not serializer.is_valid():
-            # If the email is bad (e.g. "lin@gmail"), extract the custom error and send it to Vue
+            # Extract the specific error so Vue can show it
             error_msg = "Invalid registration data."
             if 'email' in serializer.errors:
                 error_msg = serializer.errors['email'][0]
             elif 'username' in serializer.errors:
                 error_msg = serializer.errors['username'][0]
+            elif 'password' in serializer.errors:
+                error_msg = serializer.errors['password'][0]
             return JsonResponse({'status': 'error', 'message': error_msg}, status=400)
 
-        # 2. If the email passes the strict check, securely create the user
+        # 3. If everything is valid, safely create the user
         user_id = serializer.validated_data['username']
         email = serializer.validated_data['email']
         raw_pass = serializer.validated_data['password']
 
         user = User.objects.create_user(username=user_id, email=email, password=raw_pass)
         
-        # Log the activity just like before
         log_activity(user, 'REGISTER', 'Self-registered new account')
         return JsonResponse({'status': 'success', 'message': 'Registration completed.'})
         
