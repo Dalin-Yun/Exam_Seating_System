@@ -15,7 +15,9 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 if os.environ.get('DATABASE_URL'):
     # WE ARE IN PRODUCTION (Railway)
     ALLOWED_HOSTS = [
-        '*'
+        'examseatingsystem-production.up.railway.app',
+        'localhost',
+        '127.0.0.1',
     ]
 else:
     # WE ARE LOCAL
