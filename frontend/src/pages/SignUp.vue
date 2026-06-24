@@ -42,7 +42,7 @@ const handleSignup = async () => {
     await refreshCsrfToken();
 
     // Send data to your Django backend
-    await api.post('/portal/register/', {
+    await api.post('register/', {
       username: username.value,
       email: email.value,
       password: password.value
