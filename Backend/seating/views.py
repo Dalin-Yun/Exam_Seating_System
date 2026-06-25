@@ -40,34 +40,61 @@ def get_csrf_token(request):
 def request_password_reset(request):
     """
     Step 1: Upgraded to DRF to handle JSON from Vue.
+    Step 2: Added Error Handling to catch SMTP and Settings crashes!
     """
     from django.contrib.auth.tokens import default_token_generator
     from django.utils.http import urlsafe_base64_encode
     from django.utils.encoding import force_bytes
     from django.core.mail import send_mail
     from django.conf import settings
+    from django.contrib.auth.models import User
+    import traceback
 
-    # UPGRADE: request.data handles JSON perfectly
+    # 1. Validate the email exists in the request
     email = request.data.get('email', '').strip()
     if not email:
         return Response({'status': 'error', 'message': 'Email is required.'}, status=400)
 
     user = User.objects.filter(email__iexact=email).first()
+    
     if user:
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
-        token = default_token_generator.make_token(user)
-        reset_link = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}"
-        
-        send_mail(
-            subject='Reset your Exam Hall Seating System password',
-            message=f'Click this link to reset your password:\n\n{reset_link}\n\n'
-                    f'If you did not request this, you can safely ignore this email.',
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            fail_silently=False,  # Set to False so Railway tells us if Gmail blocks it
-        )
-        log_activity(user, 'PASSWORD_RESET_REQUESTED', '')
+        try:
+            # 2. Generate secure tokens
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            
+            # 3. Safely pull from settings (with fallbacks so it doesn't crash if missing)
+            frontend_url = getattr(settings, 'FRONTEND_URL', 'https://exam-seating-system-ivory.vercel.app')
+            from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'testing@gmail.com')
+            reset_link = f"{frontend_url}/reset-password/{uid}/{token}"
+            
+            # 4. Attempt to send the email
+            send_mail(
+                subject='Reset your Exam Hall Seating System password',
+                message=f'Click this link to reset your password:\n\n{reset_link}\n\n'
+                        f'If you did not request this, you can safely ignore this email.',
+                from_email=from_email,
+                recipient_list=[email],
+                fail_silently=False,  
+            )
+            
+            # 5. Attempt to log the activity (safely wrapped in case the function is missing)
+            try:
+                log_activity(user, 'PASSWORD_RESET_REQUESTED', '')
+            except NameError:
+                print("Warning: log_activity is not imported.")
 
+        except Exception as e:
+            # THE MAGIC FIX: If anything fails (like Google SMTP), send the exact error to the frontend!
+            error_details = str(e)
+            print(f"CRITICAL EMAIL ERROR: {error_details}")
+            print(traceback.format_exc())
+            return Response({
+                'status': 'error', 
+                'message': f"Backend Error: {error_details}"
+            }, status=500)
+
+    # Return success (even if user isn't found, to prevent hackers from guessing emails)
     return Response({'status': 'success', 'message': 'If that email is registered, a reset link has been sent.'})
 
 
