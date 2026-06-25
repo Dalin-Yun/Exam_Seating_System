@@ -58,5 +58,5 @@ urlpatterns = [
     path('report/', views.generate_report, name='generate_report'),
 
     path('api/reset-password/', views.request_password_reset, name='request_reset'),
-    path('api/reset-password/confirm/', views.confirm_password_reset, name='confirm_reset'),
+    path('api/reset-password/confirm-code/', views.confirm_password_reset_with_code, name='confirm_reset_code'),
 ]

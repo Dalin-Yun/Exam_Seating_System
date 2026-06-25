@@ -27,7 +27,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from .models import (
     LoginHistory, ExamHall, Student, SeatingArrangement, SeatingPlan,
-    Profile, ActivityLog, SystemConfiguration
+    Profile, ActivityLog, SystemConfiguration, PasswordResetOTP
 )
 from .decorators import role_required
 from .utils import log_activity
@@ -53,20 +53,22 @@ def request_password_reset(request):
     
     if user:
         try:
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            token = default_token_generator.make_token(user)
+            # 1. Generate a random 6-digit code
+            six_digit_code = str(random.randint(100000, 999999))
             
-            # Safely get the frontend URL
-            frontend_url = getattr(settings, 'FRONTEND_URL', 'https://exam-seating-system-ivory.vercel.app')
-            reset_link = f"{frontend_url}/reset-password/{uid}/{token}"
+            # 2. Save it to the database (overwrite if they already have one)
+            PasswordResetOTP.objects.update_or_create(
+                user=user,
+                defaults={'code': six_digit_code, 'created_at': timezone.now()}
+            )
             
-            # --- THE MAGIC BYPASS: Brevo HTTP API ---
+            # 3. Fire the Brevo Email
             url = "https://api.brevo.com/v3/smtp/email"
             payload = {
-                "sender": {"name": "Exam Hall System", "email": "examseatingsystemonline@gmail.com"},
+                "sender": {"name": "Exam Hall System", "email": "your-real-email@gmail.com"},
                 "to": [{"email": email}],
-                "subject": "Reset your Exam Hall Seating System password",
-                "htmlContent": f"<h3>Password Reset</h3><p>Click this link to reset your password:</p><p><a href='{reset_link}'>{reset_link}</a></p><p>If you did not request this, please ignore.</p>"
+                "subject": "Your Password Reset Code",
+                "htmlContent": f"<h2>Password Reset</h2><p>Your 6-digit reset code is: <strong style='font-size:24px;'>{six_digit_code}</strong></p><p>This code will expire in 15 minutes.</p>"
             }
             headers = {
                 "accept": "application/json",
@@ -74,20 +76,14 @@ def request_password_reset(request):
                 "content-type": "application/json"
             }
             
-            # Fire the web request
             api_response = requests.post(url, json=payload, headers=headers)
-            
-            # If Brevo rejects it, we catch it here
             if not api_response.ok:
-                print(f"BREVO ERROR: {api_response.text}")
-                return Response({'status': 'error', 'message': 'Failed to send email via API.'}, status=500)
+                return Response({'status': 'error', 'message': 'Failed to send email.'}, status=500)
                 
         except Exception as e:
-            print(f"CRITICAL ERROR: {str(e)}")
             return Response({'status': 'error', 'message': f"Backend Error: {str(e)}"}, status=500)
 
-    # Always return success to the frontend
-    return Response({'status': 'success', 'message': 'If that email is registered, a reset link has been sent.'})
+    return Response({'status': 'success', 'message': 'If registered, a code has been sent.'})
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -1073,3 +1069,38 @@ def generate_report(request):
             'halls': hall_summaries,
         }
     })
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def confirm_password_reset_with_code(request):
+    email = request.data.get('email')
+    code = request.data.get('code')
+    new_password = request.data.get('new_password')
+
+    # Basic Validation
+    if not all([email, code, new_password]):
+        return Response({'status': 'error', 'message': 'Email, code, and new password are required.'}, status=400)
+
+    user = User.objects.filter(email__iexact=email).first()
+    if not user:
+        return Response({'status': 'error', 'message': 'Invalid user.'}, status=400)
+
+    try:
+        # Check if the code exists in the database for this user
+        otp_record = PasswordResetOTP.objects.get(user=user, code=code)
+        
+        # Check if it has been more than 15 minutes
+        if not otp_record.is_valid():
+            return Response({'status': 'error', 'message': 'This code has expired.'}, status=400)
+
+        # SUCCESS! Change the password
+        user.set_password(new_password)
+        user.save()
+
+        # Delete the code from the database so it can't be used twice
+        otp_record.delete()
+
+        return Response({'status': 'success', 'message': 'Password has been successfully reset!'})
+
+    except PasswordResetOTP.DoesNotExist:
+        return Response({'status': 'error', 'message': 'Invalid code. Please try again.'}, status=400)
