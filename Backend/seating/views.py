@@ -65,7 +65,7 @@ def request_password_reset(request):
             # 3. Fire the Brevo Email
             url = "https://api.brevo.com/v3/smtp/email"
             payload = {
-                "sender": {"name": "Exam Hall System", "email": "your-real-email@gmail.com"},
+                "sender": {"name": "Online Exam Hall Seating Generator System", "email": "examseatingsystemonline@gmail.com"},
                 "to": [{"email": email}],
                 "subject": "Your Password Reset Code",
                 "htmlContent": f"<h2>Password Reset</h2><p>Your 6-digit reset code is: <strong style='font-size:24px;'>{six_digit_code}</strong></p><p>This code will expire in 15 minutes.</p>"
