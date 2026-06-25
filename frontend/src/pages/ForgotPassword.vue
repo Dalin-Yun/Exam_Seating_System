@@ -1,129 +1,303 @@
-<script setup>
-import axios from 'axios';
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import api, { asForm, refreshCsrfToken, apiErrorMessage } from '../services/api'
-
-const router = useRouter()
-
-// currentStep = 1 -> Enter Email address form
-// currentStep = 2 -> "Check your email" confirmation
-const currentStep = ref(1)
-
-const email = ref('')
-const errorMessage = ref('')
-const isSubmitting = ref(false)
-
-const handleEmailSubmit = async () => {
-  errorMessage.value = ''
-  if (!email.value) return
-
-  isSubmitting.value = true
-  try {
-    await refreshCsrfToken()
-
-    // --- THIS IS THE UPGRADED LINE ---
-    await api.post('/api/reset-password/', { email: email.value })
-    // ---------------------------------
-
-    // NOTE: the backend always reports success here, even if the email
-    // isn't registered - this is intentional (prevents leaking which
-    // emails have accounts), so we can't tell the user whether it
-    // actually matched anything.
-    currentStep.value = 2
-  } catch (err) {
-    errorMessage.value = apiErrorMessage(err)
-  } finally {
-    isSubmitting.value = false
-  }
-}
-
-const goToLogin = () => {
-  router.push('/login')
-}
-</script>
-
 <template>
-  <div
-    class="min-h-screen bg-gradient-to-br from-slate-100 to-slate-300 flex items-center justify-center overflow-hidden"
-  >
-    <div class="absolute w-[500px] h-[500px] bg-orange-300 opacity-20 rounded-full blur-3xl top-[-100px] left-[-100px]"></div>
-    <div class="absolute w-[400px] h-[400px] bg-cyan-300 opacity-20 rounded-full blur-3xl bottom-[-100px] right-[-100px]"></div>
+  <div class="page-wrapper">
+    <div class="auth-card">
 
-    <div
-      class="relative bg-white/80 backdrop-blur-xl shadow-2xl rounded-3xl px-16 py-14 w-[520px] text-center border border-white/40"
-    >
+      <div v-if="!isCodeSent" class="step-container">
+        <h2 class="title">Forgot Password</h2>
+        <p class="subtitle">Enter your Email address</p>
 
-      <div v-if="currentStep === 1" class="animate-fade-in">
-        <h2 class="text-4xl font-black text-slate-800 tracking-tight mb-2">
-          Forgot Password
-        </h2>
-        <p class="text-slate-500 text-sm font-medium mb-10">
-          Enter your Email address
-        </p>
+        <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <form @submit.prevent="handleEmailSubmit" class="space-y-8 max-w-sm mx-auto text-left">
-          <p v-if="errorMessage" class="text-red-500 text-sm font-medium text-center">
-            {{ errorMessage }}
-          </p>
-
-          <div>
-            <label class="block text-slate-600 font-semibold text-sm mb-1.5 pl-1">Enter email address</label>
-            <div class="relative flex items-center">
-              <input
-                v-model="email"
-                type="email"
-                required
-                class="w-full bg-transparent border-b border-slate-300 focus:border-cyan-400 py-2.5 pr-10 text-slate-800 placeholder-slate-300 outline-none transition-colors duration-200"
-              />
-              <svg class="w-5 h-5 text-slate-400 absolute right-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25H4.5A2.25 2.25 0 0 1 2.25 17.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5H4.5a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-              </svg>
+        <div class="input-group">
+          <label>Enter email address</label>
+          <div class="input-wrapper">
+            <input
+              type="email"
+              v-model="email"
+              placeholder="student@example.com"
+              @keyup.enter="sendCode"
+              :disabled="isLoading"
+            />
             </div>
-          </div>
+        </div>
 
-          <div class="text-center pt-4">
-            <button
-              type="submit"
-              :disabled="isSubmitting"
-              class="w-full bg-gradient-to-r from-orange-400 to-cyan-400 hover:scale-105 active:scale-95 transition-all duration-300 text-white font-semibold py-3.5 rounded-full shadow-lg disabled:opacity-60"
-            >
-              {{ isSubmitting ? 'Sending...' : 'Send reset link' }}
-            </button>
-          </div>
-        </form>
+        <button class="gradient-btn" @click="sendCode" :disabled="isLoading">
+          {{ isLoading ? 'Sending...' : 'Send reset link' }}
+        </button>
       </div>
 
-      <div v-if="currentStep === 2" class="animate-fade-in py-4">
-        <h2 class="text-4xl font-black text-slate-800 tracking-tight mb-4">
-          Check your email
-        </h2>
-        <p class="text-slate-500 text-sm font-medium leading-relaxed max-w-xs mx-auto mb-10">
-          If that email is registered, we've sent a password reset link to
-          <strong>{{ email }}</strong>. Click the link in the email to set a new password.
-        </p>
+      <div v-else class="step-container">
+        <h2 class="title">Create New Password</h2>
+        <p class="subtitle">A 6-digit code was sent to <strong>{{ email }}</strong></p>
 
-        <div class="max-w-sm mx-auto">
-          <button
-            @click="goToLogin"
-            type="button"
-            class="w-full bg-gradient-to-r from-orange-400 to-cyan-400 hover:scale-105 active:scale-95 transition-all duration-300 text-white font-semibold py-3.5 rounded-full shadow-lg"
-          >
-            Return to log in
-          </button>
+        <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+        <p v-if="successMessage" class="success-message">{{ successMessage }}</p>
+
+        <div class="input-group">
+          <label>6-Digit Reset Code</label>
+          <input
+            type="text"
+            v-model="code"
+            placeholder="123456"
+            maxlength="6"
+            :disabled="isLoading"
+          />
         </div>
+
+        <div class="input-group">
+          <label>New Password</label>
+          <input
+            type="password"
+            v-model="newPassword"
+            placeholder="Enter new password"
+            :disabled="isLoading"
+          />
+        </div>
+
+        <div class="input-group">
+          <label>Confirm Password</label>
+          <input
+            type="password"
+            v-model="confirmPassword"
+            placeholder="Confirm new password"
+            @keyup.enter="submitNewPassword"
+            :disabled="isLoading"
+          />
+        </div>
+
+        <button class="gradient-btn" @click="submitNewPassword" :disabled="isLoading">
+          {{ isLoading ? 'Saving Password...' : 'Save Password' }}
+        </button>
       </div>
 
     </div>
   </div>
 </template>
 
+<script setup>
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+
+// --- STATE VARIABLES ---
+const email = ref('');
+const code = ref('');
+const newPassword = ref('');
+const confirmPassword = ref('');
+
+// --- UI TOGGLES ---
+const isCodeSent = ref(false);
+const isLoading = ref(false);
+const errorMessage = ref('');
+const successMessage = ref('');
+
+// --- API BASE URL ---
+// Make sure this matches your Railway production URL!
+const API_URL = 'https://examseatingsystem-production.up.railway.app';
+
+// --- FUNCTION 1: Send the Email via Brevo ---
+const sendCode = async () => {
+  if (!email.value) {
+    errorMessage.value = "Please enter an email address.";
+    return;
+  }
+
+  isLoading.value = true;
+  errorMessage.value = '';
+
+  try {
+    const response = await fetch(`${API_URL}/api/reset-password/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.value })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      // Success! Swap the screen to Step 2
+      isCodeSent.value = true;
+    } else {
+      errorMessage.value = data.message || "Failed to send code. Is the email registered?";
+    }
+  } catch {
+    errorMessage.value = "Could not reach the server. Is the Django backend running?";
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+// --- FUNCTION 2: Verify Code and Save New Password ---
+const submitNewPassword = async () => {
+  errorMessage.value = '';
+
+  // Basic Frontend Validation
+  if (!code.value || !newPassword.value || !confirmPassword.value) {
+    errorMessage.value = "Please fill out all fields.";
+    return;
+  }
+  if (newPassword.value !== confirmPassword.value) {
+    errorMessage.value = "Passwords do not match!";
+    return;
+  }
+
+  isLoading.value = true;
+
+  try {
+    const response = await fetch(`${API_URL}/api/reset-password/confirm-code/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: email.value,
+        code: code.value,
+        new_password: newPassword.value
+      })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      errorMessage.value = '';
+      successMessage.value = "Password successfully changed! Redirecting to login...";
+
+      // Wait 2 seconds so the user can read the success message, then redirect
+      setTimeout(() => {
+        router.push('/login');
+      }, 2000);
+
+    } else {
+      errorMessage.value = data.message || "Invalid or expired code. Please try again.";
+    }
+  } catch {
+    errorMessage.value = "Could not reach the server. Please try again.";
+  } finally {
+    isLoading.value = false;
+  }
+};
+</script>
+
 <style scoped>
-.animate-fade-in {
-  animation: fadeIn 0.4s ease-out forwards;
+/* --- PAGE BACKGROUND --- */
+.page-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Adjust this gradient to match your exact Vercel background */
+  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+  padding: 20px;
 }
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+
+/* --- THE WHITE CARD --- */
+.auth-card {
+  background: white;
+  width: 100%;
+  max-width: 450px;
+  padding: 40px;
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+  text-align: center;
+}
+
+.title {
+  color: #1a1a1a;
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: #666;
+  font-size: 14px;
+  margin-bottom: 30px;
+}
+
+/* --- INPUTS --- */
+.input-group {
+  text-align: left;
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  display: block;
+  font-size: 13px;
+  color: #4a4a4a;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.input-wrapper {
+  position: relative;
+}
+
+input {
+  width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #e1e1e1;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+input:focus {
+  outline: none;
+  border-color: #06b6d4;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+}
+
+input:disabled {
+  background-color: #f5f5f5;
+  cursor: not-allowed;
+}
+
+/* --- THE GRADIENT BUTTON --- */
+.gradient-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 25px; /* Pill shape */
+  background: linear-gradient(to right, #f97316, #06b6d4); /* Orange to Teal */
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.3s ease, transform 0.1s ease;
+  margin-top: 10px;
+}
+
+.gradient-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.gradient-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.gradient-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* --- MESSAGES --- */
+.error-message {
+  color: #dc2626;
+  font-size: 13px;
+  margin-bottom: 20px;
+  padding: 10px;
+  background-color: #fef2f2;
+  border-radius: 6px;
+  border: 1px solid #fecaca;
+}
+
+.success-message {
+  color: #16a34a;
+  font-size: 13px;
+  margin-bottom: 20px;
+  padding: 10px;
+  background-color: #f0fdf4;
+  border-radius: 6px;
+  border: 1px solid #bbf7d0;
 }
 </style>
