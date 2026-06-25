@@ -68,7 +68,7 @@ def request_password_reset(request):
                 "sender": {"name": "Online Exam Hall Seating Generator System", "email": "examseatingsystemonline@gmail.com"},
                 "to": [{"email": email}],
                 "subject": "Your Password Reset Code",
-                "htmlContent": f"<h2>Password Reset</h2><p>Your 6-digit reset code is: <strong style='font-size:24px;'>{six_digit_code}</strong></p><p>This code will expire in 15 minutes.</p>"
+                "htmlContent": f"<h2>Password Reset</h2><p>Your 6-digit reset code is: <strong style='font-size:24px;'>{six_digit_code}</strong></p><p>This code will expire in 5 minutes.</p>"
             }
             headers = {
                 "accept": "application/json",
@@ -1089,7 +1089,7 @@ def confirm_password_reset_with_code(request):
         # Check if the code exists in the database for this user
         otp_record = PasswordResetOTP.objects.get(user=user, code=code)
         
-        # Check if it has been more than 15 minutes
+        # Check if it has been more than 5 minutes
         if not otp_record.is_valid():
             return Response({'status': 'error', 'message': 'This code has expired.'}, status=400)
 
