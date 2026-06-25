@@ -1,5 +1,8 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
+from django.contrib.auth.models import User
+from django.utils import timezone
 
 class Profile(models.Model):
     ROLE_CHOICES = [
@@ -137,3 +140,13 @@ class SystemConfiguration(models.Model):
         """Always returns the single config row, creating it on first use."""
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+    
+class PasswordResetOTP(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def is_valid(self):
+        # The code expires after 5 minutes
+        expiration_time = self.created_at + timezone.timedelta(minutes=5)
+        return timezone.now() < expiration_time
