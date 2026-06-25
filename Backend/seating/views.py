@@ -1,16 +1,24 @@
-import csv
+import os
+import requests
 import io
 import random
 import json
+import csv
 from datetime import timedelta
+from django.conf import settings
+from django.contrib.auth.tokens import default_token_generator
+from django.utils.http import urlsafe_base64_encode
+from django.utils.encoding import force_bytes
 from django.shortcuts import render, redirect
 from django.http import JsonResponse, HttpResponse
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.hashers import check_password
+from django.contrib.auth.tokens import default_token_generator
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.http import urlsafe_base64_encode
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.middleware.csrf import get_token
 from .serializers import RegisterSerializer
@@ -34,23 +42,9 @@ from .utils import log_activity
 def get_csrf_token(request):
     return JsonResponse({'csrfToken': get_token(request)})
 
-
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def request_password_reset(request):
-    """
-    Step 1: Upgraded to DRF to handle JSON from Vue.
-    Step 2: Added Error Handling to catch SMTP and Settings crashes!
-    """
-    from django.contrib.auth.tokens import default_token_generator
-    from django.utils.http import urlsafe_base64_encode
-    from django.utils.encoding import force_bytes
-    from django.core.mail import send_mail
-    from django.conf import settings
-    from django.contrib.auth.models import User
-    import traceback
-
-    # 1. Validate the email exists in the request
     email = request.data.get('email', '').strip()
     if not email:
         return Response({'status': 'error', 'message': 'Email is required.'}, status=400)
@@ -59,44 +53,41 @@ def request_password_reset(request):
     
     if user:
         try:
-            # 2. Generate secure tokens
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             
-            # 3. Safely pull from settings (with fallbacks so it doesn't crash if missing)
+            # Safely get the frontend URL
             frontend_url = getattr(settings, 'FRONTEND_URL', 'https://exam-seating-system-ivory.vercel.app')
-            from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'testing@gmail.com')
             reset_link = f"{frontend_url}/reset-password/{uid}/{token}"
             
-            # 4. Attempt to send the email
-            send_mail(
-                subject='Reset your Exam Hall Seating System password',
-                message=f'Click this link to reset your password:\n\n{reset_link}\n\n'
-                        f'If you did not request this, you can safely ignore this email.',
-                from_email=from_email,
-                recipient_list=[email],
-                fail_silently=False,  
-            )
+            # --- THE MAGIC BYPASS: Brevo HTTP API ---
+            url = "https://api.brevo.com/v3/smtp/email"
+            payload = {
+                "sender": {"name": "Exam Hall System", "email": "examseatingsystemonline@gmail.com"},
+                "to": [{"email": email}],
+                "subject": "Reset your Exam Hall Seating System password",
+                "htmlContent": f"<h3>Password Reset</h3><p>Click this link to reset your password:</p><p><a href='{reset_link}'>{reset_link}</a></p><p>If you did not request this, please ignore.</p>"
+            }
+            headers = {
+                "accept": "application/json",
+                "api-key": os.environ.get('BREVO_API_KEY'),
+                "content-type": "application/json"
+            }
             
-            # 5. Attempt to log the activity (safely wrapped in case the function is missing)
-            try:
-                log_activity(user, 'PASSWORD_RESET_REQUESTED', '')
-            except NameError:
-                print("Warning: log_activity is not imported.")
-
+            # Fire the web request
+            api_response = requests.post(url, json=payload, headers=headers)
+            
+            # If Brevo rejects it, we catch it here
+            if not api_response.ok:
+                print(f"BREVO ERROR: {api_response.text}")
+                return Response({'status': 'error', 'message': 'Failed to send email via API.'}, status=500)
+                
         except Exception as e:
-            # THE MAGIC FIX: If anything fails (like Google SMTP), send the exact error to the frontend!
-            error_details = str(e)
-            print(f"CRITICAL EMAIL ERROR: {error_details}")
-            print(traceback.format_exc())
-            return Response({
-                'status': 'error', 
-                'message': f"Backend Error: {error_details}"
-            }, status=500)
+            print(f"CRITICAL ERROR: {str(e)}")
+            return Response({'status': 'error', 'message': f"Backend Error: {str(e)}"}, status=500)
 
-    # Return success (even if user isn't found, to prevent hackers from guessing emails)
+    # Always return success to the frontend
     return Response({'status': 'success', 'message': 'If that email is registered, a reset link has been sent.'})
-
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
