@@ -17,54 +17,41 @@ const routes = [
     path: '/',
     component: Welcome,
   },
-
   {
     path: '/auth-options',
     component: AuthOptions,
   },
-
   {
     path: '/login',
     component: Login,
   },
-
   {
     path: '/signup',
     component: SignUp,
   },
-
   {
     path: '/forgot-password',
     component: ForgotPassword,
   },
-
   {
     path: '/reset-password/:uid/:token',
     component: ResetPassword,
   },
-
-  // requiresRole tells the navigation guard below which backend role
-  // (Profile.role) is allowed to view this page. This is the real
-  // access control - it replaces the old behavior where any URL typed
-  // into the address bar would just work with no checks at all.
   {
     path: '/dashboard/teacher',
     component: TeacherDashboard,
     meta: { requiresRole: 'teacher' },
   },
-
   {
     path: '/dashboard/exam-officer',
     component: ExamOfficerDashboard,
     meta: { requiresRole: 'officer' },
   },
-
   {
     path: '/dashboard/super-admin',
     component: SuperAdminDashboard,
     meta: { requiresRole: 'super_admin' },
   },
-
   {
     path: '/:pathMatch(.*)*',
     redirect: '/',
@@ -91,7 +78,11 @@ router.beforeEach(async (to) => {
   }
 
   if (!authStore.isAuthenticated) {
-    return '/login'
+    // 🛑 THIS IS THE FIX: Return an object with the query parameter!
+    return {
+      path: '/login',
+      query: { redirect: to.fullPath }
+    }
   }
 
   if (authStore.role !== requiredRole) {

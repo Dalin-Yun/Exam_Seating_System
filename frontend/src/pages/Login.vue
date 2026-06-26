@@ -1,9 +1,10 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore, ROLE_TO_ROUTE } from '../stores/auth'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 
 const username = ref('')
@@ -24,7 +25,15 @@ const handleLoginSubmit = async () => {
     const result = await authStore.login(username.value, password.value)
 
     if (result.success) {
-      router.push(ROLE_TO_ROUTE[result.role] || '/login')
+      // 1. Check if there is a saved redirect URL in the address bar
+      const redirectPath = route.query.redirect
+
+      // 2. If there is, go there! Otherwise, go to their normal role dashboard.
+      if (redirectPath) {
+        router.push(redirectPath)
+      } else {
+        router.push(ROLE_TO_ROUTE[result.role] || '/login')
+      }
     } else {
       errorMessage.value = result.message
     }
