@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router' // <-- 1. Added useRoute
 import logo from '../assets/logo.jpg'
 import { useAuthStore } from '../stores/auth'
 import { useStudents } from '../composables/useStudents'
@@ -8,6 +8,7 @@ import { useSeatingPlans } from '../composables/useSeatingPlans'
 import { useProfile } from '../composables/useProfile'
 
 const router = useRouter()
+const route = useRoute() // <-- 2. Initialized route
 const authStore = useAuthStore()
 const studentsApi = useStudents()
 const seatingApi = useSeatingPlans()
@@ -24,19 +25,42 @@ const handleLogout = async () => {
   router.push('/login')
 }
 
-// --- Tab Switcher Helper ---
-const switchTab = (tabName) => {
+// --- Settings Interaction States ---
+const profileAlertMessage = ref('')
+const profileAlertType = ref('success')
+const passwordAlertMessage = ref('')
+const passwordAlertType = ref('success')
+
+const clearAlerts = () => {
+  profileAlertMessage.value = ''
+  passwordAlertMessage.value = ''
+}
+
+// 🛑 3. URL SYNC: switchTab strictly defines `isFromUrl`
+const switchTab = (tabName, isFromUrl = false) => {
   currentTab.value = tabName
   isProfileDropdownOpen.value = false
   clearAlerts()
+
   if (tabName === 'students') studentsApi.fetchStudents(searchQuery.value, currentPage.value)
   if (tabName === 'seating') seatingApi.fetchActivePlans()
   if (tabName === 'settings') profileApi.fetchProfile()
+
+  // Tell the browser to save this tab click in its history!
+  if (!isFromUrl) {
+    router.push({ query: { tab: tabName } })
+  }
 }
 
-// --- Seating Plans tab: hall/subject dropdowns populated from currently
-// active plans only - this is what makes the dropdown only ever show
-// "Hall A, Math" if that combination currently has a live plan.
+// 🛑 4. URL SYNC: Watch for Back/Forward arrows
+watch(() => route.query.tab, (newTab) => {
+  const targetTab = newTab || 'dashboard'
+  if (currentTab.value !== targetTab) {
+    switchTab(targetTab, true)
+  }
+})
+
+// --- Seating Plans tab: hall/subject dropdowns populated from currently active plans ---
 const selectedHall = ref('')
 const selectedSubject = ref('')
 
@@ -58,7 +82,6 @@ async function loadSelectedPlan() {
   }
 }
 
-// When the active-plans list arrives, default to the first hall/subject combo.
 watch(() => seatingApi.activePlans.value, (plans) => {
   if (plans.length && !selectedHall.value) {
     selectedHall.value = plans[0].hall_id
@@ -75,8 +98,6 @@ watch(selectedHall, () => {
 
 watch(selectedSubject, loadSelectedPlan)
 
-// Flattens the backend's 2D grid into the flat seat-card list the
-// existing template renders (row-major order, matching the visual layout).
 const seatingDesks = computed(() => {
   const flat = []
   seatingApi.grid.value.forEach((row) => {
@@ -96,18 +117,7 @@ const hallMeta = computed(() => ({
   cols: seatingApi.hall.value ? seatingApi.hall.value.columns : 0,
 }))
 
-// --- Settings Interaction States ---
-const profileAlertMessage = ref('')
-const profileAlertType = ref('success')
-const passwordAlertMessage = ref('')
-const passwordAlertType = ref('success')
-
-const clearAlerts = () => {
-  profileAlertMessage.value = ''
-  passwordAlertMessage.value = ''
-}
-
-// --- Student List Data (now backed by the real API) ---
+// --- Student List Data ---
 const searchQuery = ref('')
 const currentPage = ref(1)
 
@@ -144,9 +154,8 @@ const processExportAction = async () => {
   }
 }
 
-// --- Profile & Password Forms (now backed by the real API) ---
+// --- Profile & Password Forms ---
 const profile = computed(() => profileApi.profile.value)
-
 const passwordForm = ref({ current: '', new: '', confirm: '' })
 
 const handleUpdateProfile = async () => {
@@ -188,8 +197,11 @@ const handleUpdatePassword = async () => {
   setTimeout(() => { passwordAlertMessage.value = '' }, 4000)
 }
 
+// 🛑 5. URL SYNC: Load the correct tab when hitting the page directly or back button
 onMounted(() => {
   studentsApi.fetchStudents()
+  const initialTab = route.query.tab || 'dashboard'
+  switchTab(initialTab, true)
 })
 </script>
 

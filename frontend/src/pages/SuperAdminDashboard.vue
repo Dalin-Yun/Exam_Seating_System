@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import logo from '../assets/logo.jpg'
 import api from '../services/api'
 import { useAuthStore } from '../stores/auth'
@@ -14,6 +14,7 @@ import { useAuditLogs } from '../composables/useAuditLogs'
 import { useSystemConfig } from '../composables/useSystemConfig'
 
 const router = useRouter()
+const route = useRoute() // <-- Required to read the URL
 const authStore = useAuthStore()
 const studentsApi = useStudents()
 const hallsApi = useHalls()
@@ -49,9 +50,11 @@ const handleLogout = async () => {
   router.push('/login')
 }
 
-const switchTab = (tabName) => {
+// 🛑 1. URL SYNC: switchTab strictly defines `isFromUrl`
+const switchTab = (tabName, isFromUrl = false) => {
   currentTab.value = tabName
   isProfileDropdownOpen.value = false
+
   if (tabName === 'students') studentsApi.fetchStudents(searchQuery.value, currentPage.value)
   if (tabName === 'halls') hallsApi.fetchHalls()
   if (tabName === 'generate') { hallsApi.fetchHalls(); loadKnownSubjects() }
@@ -61,7 +64,20 @@ const switchTab = (tabName) => {
   if (tabName === 'config') configApi.fetchConfig()
   if (tabName === 'report') reportApi.fetchReport()
   if (tabName === 'settings') profileApi.fetchProfile()
+
+  // Tell the browser to save this tab click in its history!
+  if (!isFromUrl) {
+    router.push({ query: { tab: tabName } })
+  }
 }
+
+// 🛑 2. URL SYNC: Watch for Back/Forward arrows
+watch(() => route.query.tab, (newTab) => {
+  const targetTab = newTab || 'dashboard'
+  if (currentTab.value !== targetTab) {
+    switchTab(targetTab, true)
+  }
+})
 
 // --- Generate Seating Working States ---
 const selectedSession = ref('')
@@ -463,8 +479,11 @@ const handleExportReport = () => {
   window.URL.revokeObjectURL(url)
 }
 
+// 🛑 3. URL SYNC: Load the correct tab when hitting the page directly or back button
 onMounted(() => {
   studentsApi.fetchStudents()
+  const initialTab = route.query.tab || 'dashboard'
+  switchTab(initialTab, true)
 })
 </script>
 

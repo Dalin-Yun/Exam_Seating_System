@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router' // <-- 1. Added useRoute
 import logo from '../assets/logo.jpg'
 import api from '../services/api'
 import { useAuthStore } from '../stores/auth'
@@ -11,6 +11,7 @@ import { useProfile } from '../composables/useProfile'
 import { useReport } from '../composables/useReport'
 
 const router = useRouter()
+const route = useRoute() // <-- 2. Initialized route
 const authStore = useAuthStore()
 const studentsApi = useStudents()
 const hallsApi = useHalls()
@@ -40,16 +41,32 @@ const handleLogout = async () => {
   router.push('/login')
 }
 
-const switchTab = (tabName) => {
+// 🛑 3. UPDATED SWITCH TAB LOGIC
+const switchTab = (tabName, isFromUrl = false) => {
   currentTab.value = tabName
   isProfileDropdownOpen.value = false
+
+  // Fetch data based on the tab
   if (tabName === 'students') studentsApi.fetchStudents(searchQuery.value, currentPage.value)
   if (tabName === 'halls') hallsApi.fetchHalls()
   if (tabName === 'generate') { hallsApi.fetchHalls(); loadKnownSubjects() }
   if (tabName === 'seating') seatingApi.fetchActivePlans()
   if (tabName === 'report') reportApi.fetchReport()
   if (tabName === 'settings') profileApi.fetchProfile()
+
+  // Tell the browser to save this tab click in its history!
+  if (!isFromUrl) {
+    router.push({ query: { tab: tabName } })
+  }
 }
+
+// 🛑 4. WATCH THE URL FOR BACK BUTTON CLICKS
+watch(() => route.query.tab, (newTab) => {
+  const targetTab = newTab || 'dashboard'
+  if (currentTab.value !== targetTab) {
+    switchTab(targetTab, true) // true = prevents an infinite loop
+  }
+})
 
 // --- Generate Seating Working States ---
 const selectedSession = ref('') // subject text
@@ -58,9 +75,6 @@ const isSessionDropdownOpen = ref(false)
 const isHallDropdownOpen = ref(false)
 const generateErrorMessage = ref('')
 
-// There's no dedicated "Subject" model in the backend - subjects are
-// whatever free-text values exist on Student records. This derives the
-// real list of subjects currently in use, instead of a fake hardcoded list.
 const knownSubjects = ref([])
 async function loadKnownSubjects() {
   try {
@@ -358,8 +372,10 @@ const handleExportReport = () => {
   window.URL.revokeObjectURL(url)
 }
 
+// 🛑 5. ON LOAD, OPEN THE TAB IN THE URL
 onMounted(() => {
-  studentsApi.fetchStudents()
+  const initialTab = route.query.tab || 'dashboard'
+  switchTab(initialTab, true)
 })
 </script>
 
