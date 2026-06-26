@@ -194,9 +194,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="h-screen w-screen bg-[#F4F9FB] flex font-sans text-[#1E293B] antialiased select-none print:bg-white overflow-hidden">
-    
-    <aside class="w-[260px] bg-[#E1F6F9] border-r border-[#CCEBF0] flex flex-col items-center py-6 shrink-0 print:hidden h-full sticky top-0">
+  <div class="h-screen w-screen bg-[#F4F9FB] flex font-sans text-[#1E293B] antialiased select-none overflow-hidden">
+
+    <aside class="w-[260px] bg-[#E1F6F9] border-r border-[#CCEBF0] flex flex-col items-center py-6 shrink-0 h-full sticky top-0 print:hidden">
       <div class="flex items-center gap-3 px-6 mb-10 w-full justify-start">
         <img :src="logo" alt="Exam Hall Logo" class="w-10 h-10 rounded-xl object-contain bg-white p-1 shadow-sm" />
         <span class="font-extrabold text-[13px] text-[#0F172A] tracking-wide uppercase leading-tight">
@@ -212,7 +212,7 @@ onMounted(() => {
     </aside>
 
     <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative print:p-0">
-      
+
       <header class="bg-[#BCEBF5] h-[65px] px-8 flex items-center justify-between border-b border-[#A2DDEB] shrink-0 relative z-30 print:hidden">
         <div class="flex items-center gap-3">
           <span class="text-[#0F172A] font-extrabold text-[15px] tracking-wide">
@@ -332,8 +332,8 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-if="currentTab === 'seating'" class="animate-fade text-left max-w-5xl mx-auto print:block print:w-full print:p-0">
-          
+        <div v-if="currentTab === 'seating'" class="animate-fade text-left max-w-7xl mx-auto">
+
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-3 print:hidden">
             <div>
               <h2 class="text-[32px] font-black text-[#1E293B] tracking-tight font-sans">Seating Plans</h2>
@@ -377,35 +377,61 @@ onMounted(() => {
             No seating plans are currently active. Ask an Exam Officer to generate one.
           </div>
 
-          <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:w-full print:block">
-            
-            <div class="lg:col-span-9 bg-white border border-[#E2E8F0] rounded-[24px] p-8 shadow-sm w-full print:border-none print:p-0">
-              <div class="w-[240px] bg-[#E1F6F9] border border-[#CCEBF0] text-[#0F172A] font-bold text-center text-[13px] py-2 rounded-2xl mx-auto mb-10 tracking-wide print:bg-slate-100">
-                Teacher Desk
-              </div>
-              
-              <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-4 gap-y-5 print:grid-cols-8 print:gap-3">
-                <div v-for="desk in seatingDesks" :key="desk.seatNum" class="bg-white border border-[#E2E8F0] rounded-[16px] p-3 text-center shadow-[0_2px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between items-center h-[90px] min-w-0 hover:border-[#66C3D0] transition-colors">
-                  <div class="text-[#0F172A] font-black text-[14px] leading-tight">{{ desk.seatNum }}</div>
-                  
-                  <div class="text-[11px] sm:text-[12px] text-[#475569] font-extrabold tracking-tighter w-full py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-center px-0.5">
-                    {{ desk.studentId }}
+          <div v-else class="relative w-full">
+
+            <!-- 🖥️ 1. WHAT YOU SEE ON SCREEN -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:hidden">
+              <div class="lg:col-span-9 bg-white border border-[#E2E8F0] rounded-[24px] p-8 shadow-sm w-full">
+                <div class="w-[240px] bg-[#E1F6F9] border border-[#CCEBF0] text-[#0F172A] font-bold text-center text-[13px] py-2 rounded-2xl mx-auto mb-10 tracking-wide">
+                  Teacher Desk
+                </div>
+
+                <div class="grid gap-x-4 gap-y-6" :style="{ gridTemplateColumns: `repeat(${hallMeta.cols || 8}, minmax(0, 1fr))` }">
+                  <div v-for="desk in seatingDesks" :key="desk.seatNum" class="bg-white border border-[#E2E8F0] rounded-[16px] p-3 text-center shadow-[0_2px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between items-center h-[90px] min-w-0 hover:border-[#66C3D0] transition-colors">
+                    <div class="text-[#0F172A] font-black text-[14px] leading-tight">{{ desk.seatNum }}</div>
+                    <div class="text-[11px] sm:text-[12px] text-[#475569] font-extrabold tracking-tighter w-full py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-center px-0.5 truncate">
+                      {{ desk.studentId }}
+                    </div>
                   </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-3 bg-[#E1F6F9]/30 border border-[#CCEBF0] rounded-[20px] p-6 space-y-4">
+                <h4 class="font-extrabold text-[#0F172A] text-[15px] border-b border-[#CCEBF0] pb-2.5 tracking-wide">Seating Plan Info</h4>
+                <div class="space-y-4 text-[13px] font-bold text-[#475569]">
+                  <p class="flex justify-between items-center"><span>Hall:</span> <span class="text-[#0F172A] font-black">{{ seatingApi.hall.value ? seatingApi.hall.value.name : '—' }}</span></p>
+                  <p class="flex justify-between items-center"><span>Subject:</span> <span class="text-[#0F172A] font-black">{{ seatingApi.subject.value || '—' }}</span></p>
+                  <p class="flex justify-between items-center"><span>Rows:</span> <span class="text-[#0F172A] font-black">{{ hallMeta.rows }}</span></p>
+                  <p class="flex justify-between items-center"><span>Columns:</span> <span class="text-[#0F172A] font-black">{{ hallMeta.cols }}</span></p>
+                  <p class="flex justify-between items-center pt-3 border-t border-[#CCEBF0]"><span>Total Seats:</span> <span class="text-[#0F172A] font-black">{{ hallMeta.total }}</span></p>
+                  <p class="text-[11px] text-[#94A3B8] font-medium pt-2">Plans stay visible for {{ seatingApi.activeDaysWindow ? seatingApi.activeDaysWindow.value : '7' }} days after generation.</p>
                 </div>
               </div>
             </div>
 
-            <div class="lg:col-span-3 bg-[#E1F6F9]/30 border border-[#CCEBF0] rounded-[20px] p-6 space-y-4 print:hidden">
-              <h4 class="font-extrabold text-[#0F172A] text-[15px] border-b border-[#CCEBF0] pb-2.5 tracking-wide">Seating Plan Info</h4>
-              <div class="space-y-4 text-[13px] font-bold text-[#475569]">
-                <p class="flex justify-between items-center"><span>Hall:</span> <span class="text-[#0F172A] font-black">{{ seatingApi.hall.value ? seatingApi.hall.value.name : '—' }}</span></p>
-                <p class="flex justify-between items-center"><span>Subject:</span> <span class="text-[#0F172A] font-black">{{ seatingApi.subject.value || '—' }}</span></p>
-                <p class="flex justify-between items-center"><span>Rows:</span> <span class="text-[#0F172A] font-black">{{ hallMeta.rows }}</span></p>
-                <p class="flex justify-between items-center"><span>Columns:</span> <span class="text-[#0F172A] font-black">{{ hallMeta.cols }}</span></p>
-                <p class="flex justify-between items-center pt-3 border-t border-[#CCEBF0]"><span>Total Seats:</span> <span class="text-[#0F172A] font-black">{{ hallMeta.total }}</span></p>
-                <p class="text-[11px] text-[#94A3B8] font-medium pt-2">Plans stay visible for {{ seatingApi.activeDaysWindow.value }} days after generation.</p>
+            <!-- 🖨️ 2. WHAT THE PRINTER SEES -->
+            <div class="hidden print:block w-full bg-white text-black font-sans absolute top-0 left-0 m-0 p-0">
+              <div class="text-center border-b-2 border-black pb-3 mb-6">
+                <h1 class="text-2xl font-bold text-black mb-2">
+                  Seating Plan - {{ seatingApi.hall.value ? seatingApi.hall.value.name : '' }} ({{ seatingApi.subject.value || 'N/A' }})
+                </h1>
+                <p class="text-sm font-medium text-gray-700">
+                  Total Seats: {{ hallMeta.total }} | Rows: {{ hallMeta.rows }} | Columns: {{ hallMeta.cols }} | Generated: {{ seatingApi.generatedAt.value ? new Date(seatingApi.generatedAt.value).toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '') : new Date().toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '') }}
+                </p>
+              </div>
+
+              <div class="grid gap-y-6 gap-x-2 w-full mx-auto" :style="{ gridTemplateColumns: `repeat(${hallMeta.cols || 8}, minmax(0, 1fr))` }">
+                <div v-for="desk in seatingDesks" :key="desk.seatNum" class="flex flex-col items-center justify-center border border-gray-400 p-2 text-center h-20 break-inside-avoid">
+                  <span class="text-sm font-semibold text-gray-600 mb-1 border-b border-gray-300 w-full pb-1">
+                    Seat {{ desk.seatNum }}
+                  </span>
+                  <span class="text-lg font-bold text-black tracking-widest mt-1">
+                    {{ desk.studentId !== 'Empty' ? desk.studentId : '' }}
+                  </span>
+                </div>
               </div>
             </div>
+
           </div>
         </div>
 
@@ -414,13 +440,13 @@ onMounted(() => {
             <h1 class="text-[22px] font-extrabold text-[#0F172A] tracking-tight">Settings</h1>
             <button @click="handleLogout" class="bg-[#66C3D0] hover:bg-[#52B2BF] text-white font-bold text-[12px] px-5 py-2 rounded-lg shadow-sm transition-all">Log out</button>
           </div>
-          
+
           <div class="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden">
             <div class="bg-[#EBF9FC] border-b border-[#CCEBF0] px-5 py-3 flex items-center gap-2">
               <span>👤</span>
               <h3 class="font-bold text-[#0F172A] text-[12px] uppercase tracking-wider">Profile Settings</h3>
             </div>
-            
+
             <div class="p-6 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
               <div class="md:col-span-7 space-y-4 text-[13px] font-bold text-[#475569]">
                 <p v-if="profileAlertMessage" :class="profileAlertType === 'success' ? 'text-emerald-500' : 'text-red-500'" class="text-[12px] font-semibold">{{ profileAlertMessage }}</p>
@@ -458,27 +484,28 @@ onMounted(() => {
       </main>
     </div>
 
+    <!-- Print Preview Modal (Will vanish on physical print) -->
     <div v-if="isPrintPreviewOpen" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 print:hidden">
       <div class="bg-white rounded-xl w-full max-w-3xl shadow-2xl overflow-hidden border border-[#E2E8F0]">
         <div class="flex justify-between items-center px-6 py-4 border-b border-[#E2E8F0]">
           <h3 class="font-extrabold text-[#0F172A] text-[16px]">Print Preview</h3>
           <button @click="isPrintPreviewOpen = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">×</button>
         </div>
-        
+
         <div class="p-6">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-[12px] font-bold text-[#1E293B]">
             <div class="border border-[#CBD5E1] rounded-lg p-2 bg-white">Exam: <span class="font-extrabold pl-1">{{ seatingApi.subject.value || '—' }}</span></div>
             <div class="border border-[#CBD5E1] rounded-lg p-2 bg-white">Hall: <span class="font-extrabold pl-1">{{ seatingApi.hall.value ? seatingApi.hall.value.name : '—' }}</span></div>
             <div class="border border-[#CBD5E1] rounded-lg p-2 bg-white">Total Seats: <span class="font-extrabold pl-1">{{ hallMeta.total }}</span></div>
-            <div class="border border-[#CBD5E1] rounded-lg p-2 bg-white">Date: <span class="font-extrabold pl-1">27/03/2026</span></div>
+            <div class="border border-[#CBD5E1] rounded-lg p-2 bg-white">Date: <span class="font-extrabold pl-1">{{ seatingApi.generatedAt.value ? new Date(seatingApi.generatedAt.value).toLocaleDateString() : new Date().toLocaleDateString() }}</span></div>
           </div>
 
           <div class="border border-[#CBD5E1] rounded-lg p-6 bg-white max-h-[360px] overflow-y-scroll custom-scrollbar">
             <div class="w-44 bg-[#EBF9FC] border border-[#CCEBF0] text-[#0F172A] font-extrabold text-center text-[12px] py-1.5 rounded-lg mx-auto mb-6">Teacher Desk</div>
-            <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5">
+            <div class="grid gap-2.5" :style="{ gridTemplateColumns: `repeat(${hallMeta.cols || 8}, minmax(0, 1fr))` }">
               <div v-for="desk in seatingDesks" :key="desk.seatNum" class="bg-white border border-[#E2E8F0] rounded-xl p-2 text-center shadow-sm">
                 <div class="text-[#64748B] font-bold text-[10px] mb-0.5">{{ desk.seatNum }}</div>
-                <div class="text-[11px] text-[#0F172A] font-extrabold bg-[#F8FAFC] p-1 border border-[#E2E8F0] rounded-lg text-center tracking-tighter">
+                <div class="text-[11px] text-[#0F172A] font-extrabold bg-[#F8FAFC] p-1 border border-[#E2E8F0] rounded-lg text-center tracking-tighter truncate">
                   {{ desk.studentId }}
                 </div>
               </div>
@@ -493,7 +520,8 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-if="isExportModalOpen" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- Export Modal -->
+    <div v-if="isExportModalOpen" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 print:hidden">
       <div class="bg-white rounded-xl w-full max-w-lg shadow-2xl p-6 border border-[#E2E8F0] text-left">
         <div class="flex justify-between items-center border-b border-[#E2E8F0] pb-3 mb-5">
           <h3 class="font-extrabold text-[#0F172A] text-[15px] flex items-center gap-2">💾 Export Seating Plan</h3>
@@ -508,7 +536,6 @@ onMounted(() => {
             </div>
           </div>
           <div class="flex items-center"><span class="w-28 text-[#64748B]">File Name:</span><input type="text" readonly :value="`Seating_Plan_${seatingApi.hall.value ? seatingApi.hall.value.name : ''}_${seatingApi.subject.value || ''}`" class="flex-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-1.5 font-medium text-[#334155]" /></div>
-          <div class="flex items-center"><span class="w-28 text-[#64748B]">Save Location:</span><div class="flex-1 flex gap-2"><input type="text" readonly value="Downloads/" class="flex-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-3 py-1.5 font-medium text-[#334155]" /><button type="button" class="px-3 py-1.5 border border-[#CBD5E1] rounded-lg bg-[#F1F5F9] text-[#475569] text-[12px]">Browse</button></div></div>
         </div>
         <div class="flex justify-end gap-2 mt-6 pt-4 border-t border-[#E2E8F0]">
           <button @click="isExportModalOpen = false" type="button" class="px-4 py-2 border border-[#CBD5E1] rounded-lg font-bold text-[12px] text-[#334155]">Cancel</button>
@@ -530,6 +557,15 @@ onMounted(() => {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
 @media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body {
+    background-color: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   .print\:hidden { display: none !important; }
   .print\:p-0 { padding: 0 !important; }
   .print\:border-none { border-style: none !important; }

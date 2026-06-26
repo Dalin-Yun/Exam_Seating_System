@@ -392,10 +392,6 @@ const handleDownloadAuditLogs = () => { auditApi.downloadLogs() }
 
 // ==========================================
 // --- SYSTEM CONFIGURATION WORKING LOGIC ---
-// NOTE: the exact scope of this screen was never specified anywhere in the
-// SRS/mockups. These 4 fields are what the backend actually supports -
-// tell me if you want different/additional settings and I'll add them
-// on both ends.
 // ==========================================
 const configSaveMessage = ref('')
 const handleSaveConfig = async () => {
@@ -474,15 +470,15 @@ onMounted(() => {
 
 <template>
   <div class="h-screen w-screen bg-[#F0F9FA] flex font-sans text-black antialiased select-none overflow-hidden">
-    
-    <aside class="w-64 bg-[#E5FCFE] border-r border-cyan-100 flex flex-col items-center py-5 shrink-0 text-black h-full sticky top-0 z-40">
+
+    <aside class="w-64 bg-[#E5FCFE] border-r border-cyan-100 flex flex-col items-center py-5 shrink-0 text-black h-full sticky top-0 z-40 print:hidden">
       <div class="flex items-center gap-3 px-5 mb-8 w-full justify-start">
         <img :src="logo" alt="Logo" class="w-10 h-10 rounded-xl object-contain bg-white p-0.5 shadow-sm border border-cyan-50" />
         <span class="font-black text-xs text-slate-800 tracking-tight uppercase">
           Exam Hall<br><span class="text-slate-500 font-medium lowercase">generator</span>
         </span>
       </div>
-      
+
       <nav class="w-full flex-1 px-3 space-y-1 overflow-y-auto">
         <button @click="switchTab('dashboard')" :class="['w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-xs transition-all duration-150 text-left outline-none', currentTab === 'dashboard' ? 'bg-[#A8E6ED] text-slate-900' : 'text-slate-700 hover:bg-cyan-50/50']">
           <span class="text-sm">📊</span> Dashboard
@@ -526,16 +522,16 @@ onMounted(() => {
       </nav>
     </aside>
 
-    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative text-black">
-      
-      <header class="bg-[#CCF2F4] h-14 px-8 flex items-center justify-between border-b border-cyan-200 shrink-0 relative z-30 shadow-sm">
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative text-black print:p-0">
+
+      <header class="bg-[#CCF2F4] h-14 px-8 flex items-center justify-between border-b border-cyan-200 shrink-0 relative z-30 shadow-sm print:hidden">
         <div class="flex items-center gap-3">
           <svg class="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
           <span class="text-[#1A334E] font-extrabold text-base tracking-wide">
             {{ tabTitles[currentTab] }}
           </span>
         </div>
-        
+
         <div class="relative">
           <button @click="toggleProfileDropdown" class="flex items-center gap-2 text-black font-medium text-xs transition-opacity hover:opacity-95 outline-none">
             <span class="font-bold text-slate-700">Welcome, {{ authStore.username || 'Super Admin' }}</span>
@@ -549,16 +545,16 @@ onMounted(() => {
         </div>
       </header>
 
-      <div class="bg-white border-b border-slate-100 px-8 py-2.5 text-[11px] font-bold text-slate-400 text-left shrink-0">
+      <div class="bg-white border-b border-slate-100 px-8 py-2.5 text-[11px] font-bold text-slate-400 text-left shrink-0 print:hidden">
         Dashboard / {{ tabTitles[currentTab] }}
       </div>
 
-      <main class="flex-1 p-10 overflow-y-auto bg-[#F5FAFB] text-black">
+      <main class="flex-1 p-10 overflow-y-auto bg-[#F5FAFB] text-black print:p-0 print:overflow-visible">
 
-        <div v-if="currentTab === 'dashboard'" class="animate-fade text-left max-w-7xl mx-auto pt-2 px-4">
+        <div v-if="currentTab === 'dashboard'" class="animate-fade text-left max-w-7xl mx-auto pt-2 px-4 print:hidden">
           <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mb-1">Welcome back, Super Admin!</h1>
           <p class="text-sm text-slate-400 font-semibold mb-8">System is in all in your hand</p>
-          
+
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 max-w-6xl">
             <div class="bg-[#F4F9FA] border border-[#E0F7FA] rounded-2xl overflow-hidden flex flex-col justify-between min-h-[185px] shadow-sm transition-shadow hover:shadow-md">
               <div class="p-6 flex items-center gap-5 bg-[#E2F8FA]/40 border-b border-slate-100/40">
@@ -653,7 +649,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-else-if="currentTab === 'students'" class="animate-fade text-left max-w-6xl mx-auto">
+        <div v-else-if="currentTab === 'students'" class="animate-fade text-left max-w-6xl mx-auto print:hidden">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
             <h2 class="text-xl font-extrabold text-slate-800 tracking-tight">Student Lists</h2>
             <div class="flex items-center gap-3 w-full sm:w-auto">
@@ -721,7 +717,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-else-if="currentTab === 'halls'" class="animate-fade text-left max-w-6xl mx-auto pt-2">
+        <div v-else-if="currentTab === 'halls'" class="animate-fade text-left max-w-6xl mx-auto pt-2 print:hidden">
           <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold text-[#1F384C] tracking-tight">Exam Hall Management</h2>
             <button @click="openAddHallModal" class="flex items-center gap-1.5 bg-[#D5F1F5] border border-[#BDE0E6] text-[#24425A] font-bold text-xs px-5 py-2 rounded-xl shadow-sm transition-all hover:bg-[#c3e6ec] outline-none">
@@ -731,7 +727,7 @@ onMounted(() => {
 
           <div class="bg-white border border-slate-200/60 rounded-3xl p-8 shadow-sm">
             <h3 class="text-xl font-bold text-[#1F384C] mb-5 tracking-wide">Exam Hall</h3>
-            
+
             <div class="border border-slate-200/60 rounded-2xl overflow-hidden">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
@@ -777,7 +773,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-else-if="currentTab === 'generate'" class="animate-fade text-left max-w-6xl mx-auto pt-2">
+        <div v-else-if="currentTab === 'generate'" class="animate-fade text-left max-w-6xl mx-auto pt-2 print:hidden">
           <div class="mb-6">
             <h2 class="text-2xl font-bold text-[#1F384C] tracking-tight">Generate Seating Plan</h2>
             <p class="text-xs text-slate-400 font-medium mt-0.5">Customize and generate a seating plan for your exam session</p>
@@ -813,7 +809,7 @@ onMounted(() => {
                 </div>
               </div>
             </div>
-            
+
             <div class="flex justify-end pt-4">
               <button @click="handleGenerateTrigger" type="button" class="bg-[#7BCBC3] text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow-sm transition-all hover:bg-[#68b7af] outline-none">
                 <span>📑</span> Generate
@@ -822,9 +818,9 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-else-if="currentTab === 'seating'" class="animate-fade text-left max-w-7xl mx-auto pt-2 px-2">
-          
-          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+        <div v-else-if="currentTab === 'seating'" class="animate-fade text-left max-w-7xl mx-auto pt-2 px-2 print:block print:w-full print:p-0">
+
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 print:hidden">
             <div>
               <h2 class="text-3xl font-extrabold text-[#1E384C] tracking-tight font-sans">Seating Plans</h2>
               <p class="text-xs font-bold text-slate-400 mt-1">Select dynamic viewing selectors to preview spatial map arrangements.</p>
@@ -842,7 +838,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-xs font-bold text-black">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-xs font-bold text-black print:hidden">
             <div class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 shadow-3xs flex flex-col justify-center">
               <span class="text-[10px] text-slate-400 uppercase font-bold">Target Room:</span>
               <select v-model="selectedHall" class="font-black bg-transparent border-none outline-none w-full text-slate-800 p-0 mt-0.5 cursor-pointer text-xs">
@@ -866,40 +862,66 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="availableHalls.length === 0" class="text-center text-slate-400 font-bold text-sm py-10">
+          <div v-if="availableHalls.length === 0" class="text-center text-slate-400 font-bold text-sm py-10 print:hidden">
             No seating plans are currently active. Go to "Generate Seating" to create one.
           </div>
 
-          <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-9 bg-white border border-slate-200/60 rounded-3xl p-8 shadow-sm">
-              <div class="w-64 bg-[#DBF7FA] border border-[#BBEBF0] text-[#1E384C] font-bold text-center text-xs py-2.5 rounded-xl mx-auto mb-10 tracking-wide">
-                Teacher Desk
-              </div>
-              
-              <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-4 gap-y-6">
-                <div v-for="desk in seatingDesks" :key="desk.seatNum" class="bg-white border border-slate-200 rounded-xl p-2.5 text-center shadow-3xs flex flex-col justify-between items-center h-20 min-w-0">
-                  <div class="text-[#1E384C] font-black text-xs leading-none mt-1">{{ desk.seatNum }}</div>
-                  <div class="text-[10px] text-slate-800 font-extrabold w-full py-1 bg-slate-50 border border-slate-100 rounded-lg truncate">
-                    {{ desk.studentId }}
+          <div v-else class="relative w-full">
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start print:hidden">
+              <div class="lg:col-span-9 bg-white border border-slate-200/60 rounded-3xl p-8 shadow-sm">
+                <div class="w-64 bg-[#DBF7FA] border border-[#BBEBF0] text-[#1E384C] font-bold text-center text-xs py-2.5 rounded-xl mx-auto mb-10 tracking-wide">
+                  Teacher Desk
+                </div>
+
+                <div class="grid gap-x-4 gap-y-6" :style="{ gridTemplateColumns: `repeat(${activeHallMeta.cols || 8}, minmax(0, 1fr))` }">
+                  <div v-for="desk in seatingDesks" :key="desk.seatNum" class="bg-white border border-slate-200 rounded-xl p-2.5 text-center shadow-3xs flex flex-col justify-between items-center h-20 min-w-0">
+                    <div class="text-[#1E384C] font-black text-xs leading-none mt-1">{{ desk.seatNum }}</div>
+                    <div class="text-[10px] text-slate-800 font-extrabold w-full py-1 bg-slate-50 border border-slate-100 rounded-lg truncate">
+                      {{ desk.studentId }}
+                    </div>
                   </div>
+                </div>
+              </div>
+
+              <div class="lg:col-span-3 bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm space-y-4">
+                <h4 class="font-extrabold text-[#1E384C] text-sm border-b border-slate-100 pb-3 tracking-wide">Seating Plan Info</h4>
+                <div class="space-y-4 text-xs font-bold text-slate-400">
+                  <div class="flex justify-between items-center"><span>Hall:</span> <span class="text-[#1E384C] font-black text-sm">{{ seatingApi.hall.value ? seatingApi.hall.value.name : '—' }}</span></div>
+                  <div class="flex justify-between items-center"><span>Subject:</span> <span class="text-[#1E384C] font-black text-sm">{{ seatingApi.subject.value || '—' }}</span></div>
+                  <div class="flex justify-between items-center"><span>Rows:</span> <span class="text-[#1E384C] font-black text-sm">{{ activeHallMeta.rows }}</span></div>
+                  <div class="flex justify-between items-center"><span>Columns:</span> <span class="text-[#1E384C] font-black text-sm">{{ activeHallMeta.cols }}</span></div>
+                  <div class="flex justify-between items-center pt-3 border-t border-slate-100"><span>Total Seats:</span> <span class="text-[#1E384C] font-black text-sm">{{ activeHallMeta.total }}</span></div>
                 </div>
               </div>
             </div>
 
-            <div class="lg:col-span-3 bg-white border border-slate-200/60 rounded-2xl p-5 shadow-sm space-y-4">
-              <h4 class="font-extrabold text-[#1E384C] text-sm border-b border-slate-100 pb-3 tracking-wide">Seating Plan Info</h4>
-              <div class="space-y-4 text-xs font-bold text-slate-400">
-                <div class="flex justify-between items-center"><span>Hall:</span> <span class="text-[#1E384C] font-black text-sm">{{ seatingApi.hall.value ? seatingApi.hall.value.name : '—' }}</span></div>
-                <div class="flex justify-between items-center"><span>Subject:</span> <span class="text-[#1E384C] font-black text-sm">{{ seatingApi.subject.value || '—' }}</span></div>
-                <div class="flex justify-between items-center"><span>Rows:</span> <span class="text-[#1E384C] font-black text-sm">{{ activeHallMeta.rows }}</span></div>
-                <div class="flex justify-between items-center"><span>Columns:</span> <span class="text-[#1E384C] font-black text-sm">{{ activeHallMeta.cols }}</span></div>
-                <div class="flex justify-between items-center pt-3 border-t border-slate-100"><span>Total Seats:</span> <span class="text-[#1E384C] font-black text-sm">{{ activeHallMeta.total }}</span></div>
+            <div class="hidden print:block w-full bg-white text-black font-sans absolute top-0 left-0 m-0 p-0">
+              <div class="text-center border-b-2 border-black pb-3 mb-6">
+                <h1 class="text-2xl font-bold text-black mb-2">
+                  Seating Plan - {{ seatingApi.hall.value ? seatingApi.hall.value.name : '' }} ({{ seatingApi.subject.value || 'N/A' }})
+                </h1>
+                <p class="text-sm font-medium text-gray-700">
+                  Total Seats: {{ activeHallMeta.total }} | Rows: {{ activeHallMeta.rows }} | Columns: {{ activeHallMeta.cols }} | Generated: {{ seatingApi.generatedAt.value ? new Date(seatingApi.generatedAt.value).toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '') : new Date().toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '') }}
+                </p>
+              </div>
+
+              <div class="grid gap-y-6 gap-x-2 w-full mx-auto" :style="{ gridTemplateColumns: `repeat(${activeHallMeta.cols || 8}, minmax(0, 1fr))` }">
+                <div v-for="desk in seatingDesks" :key="desk.seatNum" class="flex flex-col items-center justify-center border border-gray-400 p-2 text-center h-20 break-inside-avoid">
+                  <span class="text-sm font-semibold text-gray-600 mb-1 border-b border-gray-300 w-full pb-1">
+                    Seat {{ desk.seatNum }}
+                  </span>
+                  <span class="text-lg font-bold text-black tracking-widest mt-1">
+                    {{ desk.studentId !== 'Empty' ? desk.studentId : '' }}
+                  </span>
+                </div>
               </div>
             </div>
+
           </div>
         </div>
 
-        <div v-else-if="currentTab === 'audit'" class="animate-fade text-left max-w-6xl mx-auto pt-2">
+        <div v-else-if="currentTab === 'audit'" class="animate-fade text-left max-w-6xl mx-auto pt-2 print:hidden">
           <div class="mb-6 flex justify-between items-center">
             <div>
               <h2 class="text-3xl font-extrabold text-[#1F384C] tracking-tight">System Logs</h2>
@@ -911,7 +933,7 @@ onMounted(() => {
           </div>
 
           <div class="bg-white border border-slate-200/60 rounded-3xl p-8 shadow-sm">
-            
+
             <div class="relative max-w-xs mb-6 shadow-3xs rounded-xl overflow-hidden bg-white border border-slate-200">
               <span class="absolute left-4 top-3 text-slate-400 text-sm">🔍</span>
               <input v-model="auditSearchQuery" type="text" placeholder="Search by username...." class="w-full bg-transparent pl-11 pr-4 py-2.5 text-xs outline-none font-semibold text-slate-800 placeholder-slate-300" />
@@ -958,7 +980,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-else-if="currentTab === 'account'" class="animate-fade text-left max-w-6xl mx-auto pt-2">
+        <div v-else-if="currentTab === 'account'" class="animate-fade text-left max-w-6xl mx-auto pt-2 print:hidden">
           <div class="flex justify-between items-center mb-6">
             <h2 class="text-3xl font-extrabold text-[#1F384C] tracking-tight font-sans">Manage User Accounts</h2>
             <button @click="openAddAccountModal" class="flex items-center gap-1.5 bg-[#A4E3EB] border border-[#89d5de] text-[#1F384C] font-black text-xs px-5 py-2.5 rounded-xl shadow-xs transition-all hover:opacity-90 outline-none">
@@ -1029,7 +1051,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-else-if="currentTab === 'config'" class="animate-fade text-left max-w-4xl mx-auto pt-2">
+        <div v-else-if="currentTab === 'config'" class="animate-fade text-left max-w-4xl mx-auto pt-2 print:hidden">
           <div class="mb-6">
             <h2 class="text-3xl font-extrabold text-[#1F384C] tracking-tight font-sans">System Configuration</h2>
             <p class="text-xs font-bold text-slate-400 mt-1">Manage system configuration and settings</p>
@@ -1088,7 +1110,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-else-if="currentTab === 'report'" class="animate-fade text-left max-w-7xl mx-auto pt-2">
+        <div v-else-if="currentTab === 'report'" class="animate-fade text-left max-w-7xl mx-auto pt-2 print:hidden">
           <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-8">
             <h2 class="text-3xl font-black text-slate-800 tracking-tight">Reports</h2>
             <button @click="handleExportReport" :disabled="!reportApi.report.value" class="flex items-center gap-2 bg-[#89DCE2] border border-cyan-200 text-slate-800 font-extrabold text-xs px-5 py-2 rounded-xl shadow-xs hover:bg-[#7bcad0] transition-all outline-none disabled:opacity-50">
@@ -1160,8 +1182,8 @@ onMounted(() => {
           </template>
         </div>
 
-        <div v-else-if="currentTab === 'settings'" class="animate-fade text-left max-w-5xl mx-auto pt-2">
-          
+        <div v-else-if="currentTab === 'settings'" class="animate-fade text-left max-w-5xl mx-auto pt-2 print:hidden">
+
           <div class="flex justify-between items-center border-b border-slate-200 pb-4 mb-8">
             <h2 class="text-3xl font-black text-slate-800 tracking-tight font-sans">Settings</h2>
             <button @click="handleLogout" class="flex items-center gap-2 bg-[#85DBE1] border border-cyan-200 text-slate-900 font-extrabold text-xs px-5 py-2 rounded-xl shadow-xs hover:opacity-90 transition-all outline-none">
@@ -1175,7 +1197,7 @@ onMounted(() => {
                 <span class="text-sm">👤</span>
                 <h3 class="font-extrabold text-slate-800 text-base tracking-wide">Profile Settings</h3>
               </div>
-              
+
               <div class="p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
                 <div class="md:col-span-7 space-y-5 text-sm font-bold text-slate-700">
                   <p v-if="profileAlertMessage" :class="profileAlertType === 'success' ? 'text-emerald-500' : 'text-red-500'" class="text-[12px] font-semibold">{{ profileAlertMessage }}</p>
@@ -1214,7 +1236,7 @@ onMounted(() => {
                 <span class="text-sm">🛡️</span>
                 <h3 class="font-extrabold text-slate-800 text-base tracking-wide">Manage Password</h3>
               </div>
-              
+
               <div class="p-8 space-y-5 max-w-4xl text-sm font-bold text-slate-700">
                 <p v-if="passwordAlertMessage" :class="passwordAlertType === 'success' ? 'text-emerald-500' : 'text-red-500'" class="text-[12px] font-semibold">{{ passwordAlertMessage }}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-4 items-center gap-4">
@@ -1243,7 +1265,6 @@ onMounted(() => {
       </main>
     </div>
 
-    <!-- Export Modal -->
     <div v-if="isExportModalOpen" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-xl w-full max-w-lg shadow-2xl p-6 border border-slate-100 text-left">
         <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-5">
@@ -1267,7 +1288,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Modals Systems (Add Student, Edit Student, Add Hall, Add/Edit Account) -->
     <div v-if="isAddModalOpen" class="fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-5 border border-slate-100 text-left animate-fade">
         <h3 class="font-extrabold text-slate-800 text-sm border-b pb-2 mb-3">＋ Add Student Record</h3>
@@ -1378,4 +1398,18 @@ onMounted(() => {
 <style scoped>
 .animate-fade { animation: fadeIn 0.25s ease-out forwards; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  body {
+    background-color: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .print\:hidden { display: none !important; }
+  .print\:block { display: block !important; }
+}
 </style>
