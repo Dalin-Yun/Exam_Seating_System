@@ -13,30 +13,12 @@ import ExamOfficerDashboard from '../pages/ExamOfficerDashboard.vue'
 import SuperAdminDashboard from '../pages/SuperAdminDashboard.vue'
 
 const routes = [
-  {
-    path: '/',
-    component: Welcome,
-  },
-  {
-    path: '/auth-options',
-    component: AuthOptions,
-  },
-  {
-    path: '/login',
-    component: Login,
-  },
-  {
-    path: '/signup',
-    component: SignUp,
-  },
-  {
-    path: '/forgot-password',
-    component: ForgotPassword,
-  },
-  {
-    path: '/reset-password/:uid/:token',
-    component: ResetPassword,
-  },
+  { path: '/', component: Welcome },
+  { path: '/auth-options', component: AuthOptions },
+  { path: '/login', component: Login },
+  { path: '/signup', component: SignUp },
+  { path: '/forgot-password', component: ForgotPassword },
+  { path: '/reset-password/:uid/:token', component: ResetPassword },
   {
     path: '/dashboard/teacher',
     component: TeacherDashboard,
@@ -64,33 +46,44 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
-  const requiredRole = to.meta.requiresRole
-  if (!requiredRole) {
-    return true // public page (Welcome, Login, SignUp, etc.) - no check needed
-  }
-
   const authStore = useAuthStore()
 
-  // On a hard refresh, Pinia's in-memory state is gone, so ask the
-  // backend "who am I" once before deciding whether to let this through.
+  // 1. ALWAYS check the session first before making ANY routing decisions
   if (!authStore.checkedSession) {
     await authStore.checkSession()
   }
 
+  // 2. THE GUEST GUARD: Pages that logged-in users should NEVER see
+  const guestOnlyPages = ['/login', '/signup', '/forgot-password', '/auth-options', '/']
+
+  // If they are already logged in and try to go to the login screen (like hitting the back button),
+  // instantly bounce them back to their secure dashboard!
+  if (authStore.isAuthenticated && guestOnlyPages.includes(to.path)) {
+    return ROLE_TO_ROUTE[authStore.role] || '/dashboard/teacher'
+  }
+
+  // 3. Check if the page requires a specific role
+  const requiredRole = to.meta.requiresRole
+
+  // If it doesn't require a role (and wasn't caught by the guest guard above), let them in
+  if (!requiredRole) {
+    return true
+  }
+
+  // 4. If they are not logged in and try to access a protected page, kick to login with memory
   if (!authStore.isAuthenticated) {
-    // 🛑 THIS IS THE FIX: Return an object with the query parameter!
     return {
       path: '/login',
       query: { redirect: to.fullPath }
     }
   }
 
+  // 5. If they are logged in but as the WRONG role, send them to their correct dashboard
   if (authStore.role !== requiredRole) {
-    // Logged in, but as the wrong role - send them to their OWN
-    // dashboard rather than the one they tried to access.
     return ROLE_TO_ROUTE[authStore.role] || '/login'
   }
 
+  // 6. Everything is fine, allow access
   return true
 })
 
