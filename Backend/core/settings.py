@@ -114,12 +114,13 @@ if os.environ.get('DATABASE_URL'):
     # PRODUCTION (Railway)
     CORS_ALLOW_ALL_ORIGINS = False
     
-    # Must match the Vercel URL EXACTLY. No trailing slash!
+    # Must match the frontend URL EXACTLY. No trailing slash!
     CORS_ALLOWED_ORIGINS = [
         "https://exam-seating-system-ivory.vercel.app",
         "https://exam-seating-system-esso.vercel.app",
         "https://exam-seating-system-git-main-esso.vercel.app",
         "https://exam-seating-system-9prw8ykgz-esso.vercel.app",
+        "https://examhallseatingmanagementgenerator.netlify.app",
     ]
     
     # This is required for POST requests (Login, Form Submission)
@@ -129,9 +130,10 @@ if os.environ.get('DATABASE_URL'):
         "https://exam-seating-system-git-main-esso.vercel.app",
         "https://exam-seating-system-9prw8ykgz-esso.vercel.app",
         "https://examseatingsystem-production.up.railway.app",
+        "https://examhallseatingmanagementgenerator.netlify.app",
     ]
     
-    FRONTEND_URL = "https://exam-seating-system-ivory.vercel.app"
+    FRONTEND_URL = "https://examhallseatingmanagementgenerator.netlify.app"
 
     # ADD THESE 4 LINES FOR CROSS-DOMAIN LOGIN:
     SESSION_COOKIE_SAMESITE = 'None'
