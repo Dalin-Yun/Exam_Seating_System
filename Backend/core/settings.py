@@ -15,7 +15,7 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 if os.environ.get('DATABASE_URL'):
     # WE ARE IN PRODUCTION (Railway)
     ALLOWED_HOSTS = [
-        'examseatingsystem-production.up.railway.app',
+        'examseatingsystem-production-de77.up.railway.app',
         'localhost',
         '127.0.0.1',
     ]
@@ -129,7 +129,7 @@ if os.environ.get('DATABASE_URL'):
         "https://exam-seating-system-esso.vercel.app",
         "https://exam-seating-system-git-main-esso.vercel.app",
         "https://exam-seating-system-9prw8ykgz-esso.vercel.app",
-        "https://examseatingsystem-production.up.railway.app",
+        "https://examseatingsystem-production-de77.up.railway.app",
         "https://examhallseatingmanagementgenerator.netlify.app",
     ]
     
